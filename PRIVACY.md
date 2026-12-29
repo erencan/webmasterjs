@@ -18,3 +18,6 @@ Webmaster.js sets no cookies and does no tracking. The loader keeps one value in
 storage: the date of the last release it saw, so it can refuse older ones.
 
 Cloudflare hosts the service and the data.
+
+**Who is responsible:** Eren Can, eren@webmasterjs.com. Write to this address to ask what is stored
+about you, or to have it corrected or deleted.

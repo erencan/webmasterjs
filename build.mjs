@@ -1,3 +1,4 @@
+import { copyFile } from "node:fs/promises";
 import { build } from "esbuild";
 
 await build({
@@ -18,3 +19,13 @@ await build({
   packages: "external",
   banner: { js: "#!/usr/bin/env node" },
 });
+await build({
+  entryPoints: ["src/studio/app.ts"],
+  outfile: "dist/studio/app.js",
+  bundle: true,
+  format: "esm",
+  target: "es2022",
+});
+for (const file of ["index.html", "style.css"]) {
+  await copyFile(`src/studio/${file}`, `dist/studio/${file}`);
+}

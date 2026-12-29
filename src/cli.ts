@@ -1,14 +1,18 @@
 import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
+import { serveMcp } from "./mcp.ts";
+import { Preview } from "./preview.ts";
 import { DEFAULT_EXCLUDE, Project, toJson, UserError } from "./project.ts";
 import {
-  applyPlan, draftVersion, installLoader, planPublish, planRollback, planToggle, readLive, scriptTag,
+  applyPlan, checkInstall, draftVersion, installLoader, planPreview, planPublish, planRollback, planToggle, readLive, scriptTag,
   type Plan,
 } from "./publish.ts";
+import { openInBrowser, startStudio } from "./studio/server.ts";
+import { Workbench } from "./workbench.ts";
 
 const HELP = `Webmaster.js
 
@@ -19,6 +23,10 @@ const HELP = `Webmaster.js
   webmasterjs disable <widget>
   webmasterjs enable <widget>
   webmasterjs rollback <widget> [--version <n>]
+  webmasterjs studio       Open the local panel
+  webmasterjs preview <widget> --path <page>
+  webmasterjs mcp          Serve the MCP tools over stdio
+  webmasterjs doctor       Check what visitors can reach
   webmasterjs tag          Print the script tag
   webmasterjs loader       Write the bundled loader to the target again
 
@@ -45,6 +53,7 @@ async function main() {
       out: { type: "string" },
       "public-url": { type: "string" },
       version: { type: "string" },
+      path: { type: "string" },
       help: { type: "boolean", short: "h" },
     },
   });
@@ -90,6 +99,18 @@ async function main() {
       }
       return confirmAndApply(project, await planRollback(project, widget(), version));
     }
+    case "studio":
+      return studio(project);
+    case "mcp":
+      return serveMcp(project, mcpCommand(project));
+    case "preview":
+      return preview(project, widget(), values.path);
+    case "doctor": {
+      const checks = await checkInstall(project);
+      for (const { ok, name, detail } of checks) console.log(`${ok ? "ok  " : "FAIL"}  ${name}: ${detail}`);
+      if (checks.some((check) => !check.ok)) process.exitCode = 1;
+      return;
+    }
     case "tag":
       return console.log(scriptTag(project));
     case "loader":
@@ -97,6 +118,33 @@ async function main() {
     default:
       throw new UserError(`Unknown command "${command}"\n\n${HELP}`);
   }
+}
+
+/** Points at this exact installation, so it also works from a clone. */
+const mcpCommand = (project: Project) =>
+  `claude mcp add webmasterjs -- node "${resolve(process.argv[1]!)}" mcp --dir "${resolve(project.dir)}"`;
+
+async function studio(project: Project) {
+  const bench = new Workbench(project);
+  const server = await startStudio(bench, { mcpCommand: mcpCommand(project) });
+  const link = server.link();
+  openInBrowser(link);
+  // The link can approve changes, so only show it to a person at a terminal.
+  console.log(process.stdout.isTTY ? `Panel: ${link}\n\nThe link works once. Press Ctrl+C to stop.` : "The panel opened in your browser.");
+  process.once("SIGINT", async () => {
+    server.close();
+    await bench.preview.close();
+  });
+}
+
+async function preview(project: Project, id: string, path?: string) {
+  if (!path) throw new UserError("preview needs --path, for example --path /products/vase");
+  const window = new Preview(project);
+  const result = await window.show(await planPreview(project, id), path);
+  console.log(`${result.url}: ${result.widget}`);
+  for (const message of result.messages) console.log(`  ${message}`);
+  console.log("Press Ctrl+C to close the preview.");
+  process.once("SIGINT", () => window.close());
 }
 
 async function create(project: Project, id: string) {

@@ -1,10 +1,10 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { isDeepStrictEqual } from "node:util";
-import { SCHEMA_VERSION, type Manifest, type ManifestWidget } from "./manifest.ts";
+import { SCHEMA_VERSION, siteBase, type Manifest, type ManifestWidget } from "./manifest.ts";
 import {
   integrity, toJson, UserError,
-  type Project, type WidgetBuild, type WidgetVersion,
+  type Project, type Source, type WidgetBuild, type WidgetVersion,
 } from "./project.ts";
 
 /**
@@ -22,6 +22,9 @@ export interface Plan {
   files: Map<string, Buffer>;
   base: Buffer | null;
   newVersion?: WidgetBuild;
+  source: Source | null;
+  /** The site address or excluded paths also change. */
+  settingsChanged: boolean;
 }
 
 const sitePath = (project: Project, path: string) => `sites/${project.config.siteId}/${path}`;
@@ -63,6 +66,13 @@ export async function planPublish(project: Project, id: string): Promise<Plan> {
   return makePlan(project, "publish", id, { ...built, version }, isNew ? built : undefined);
 }
 
+/** The draft as it would look live. For previews only: it may equal what is live. */
+export async function planPreview(project: Project, id: string): Promise<Plan> {
+  const built = await project.buildDraft(id);
+  const { version } = await draftVersion(project, id, built);
+  return compose(project, "publish", id, { ...built, version });
+}
+
 export async function planRollback(project: Project, id: string, version?: number): Promise<Plan> {
   const live = await requireLive(project, id);
   const wanted = version ?? (await project.listVersions(id)).filter((v) => v < live.version).at(-1);
@@ -82,7 +92,17 @@ async function requireLive(project: Project, id: string): Promise<ManifestWidget
   return live;
 }
 
-async function makePlan(
+async function makePlan(...args: Parameters<typeof compose>): Promise<Plan> {
+  const plan = await compose(...args);
+  if (isDeepStrictEqual(plan.before, plan.after) && !plan.settingsChanged) {
+    throw new UserError(
+      `Nothing to do: "${plan.widgetId}" v${plan.after.version} is already in that state`,
+    );
+  }
+  return plan;
+}
+
+async function compose(
   project: Project,
   action: Plan["action"],
   id: string,
@@ -115,9 +135,6 @@ async function makePlan(
   const before = live?.widgets.find((w) => w.id === id) ?? null;
   const settingsChanged =
     live !== null && !isDeepStrictEqual([live.origin, live.exclude], [origin, exclude]);
-  if (isDeepStrictEqual(before, after) && !settingsChanged) {
-    throw new UserError(`Nothing to do: "${id}" v${after.version} is already in that state`);
-  }
   const others = live?.widgets.filter((w) => w.id !== id) ?? [];
   const manifest: Manifest = {
     schemaVersion: SCHEMA_VERSION,
@@ -130,7 +147,11 @@ async function makePlan(
   const digest = createHash("sha256")
     .update(toJson({ manifest, base: raw && integrity(raw) }))
     .digest("hex");
-  return { action, widgetId: id, before, after, manifest, digest, files, base: raw, newVersion };
+  const source = newVersion?.source ?? (await project.readSource(id, after.version));
+  return {
+    action, widgetId: id, before, after, manifest, digest, files, base: raw, newVersion, source,
+    settingsChanged,
+  };
 }
 
 /** Publishes an approved plan. The manifest goes last, so visitors see all or nothing. */
@@ -167,6 +188,70 @@ export async function installLoader(project: Project): Promise<string> {
 }
 
 export function scriptTag({ config }: Project): string {
-  const base = config.target.publicUrl.replace(/\/*$/, "/");
-  return `<script defer src="${new URL("loader.js", base)}" data-site="${config.siteId}"></script>`;
+  const loader = new URL("../../loader.js", siteBase(config.target.publicUrl, config.siteId));
+  return `<script defer src="${loader}" data-site="${config.siteId}"></script>`;
+}
+
+export interface Check {
+  name: string;
+  ok: boolean;
+  detail: string;
+}
+
+/** Looks at the public addresses the way a visitor's browser would. */
+export async function checkInstall(project: Project): Promise<Check[]> {
+  const { origin, siteId, target } = project.config;
+  const get = async (url: string) => {
+    try {
+      const response = await fetch(url, {
+        headers: { origin },
+        cache: "no-store",
+        signal: AbortSignal.timeout(8000),
+      });
+      const cors = response.headers.get("access-control-allow-origin");
+      return { ok: response.ok, status: `HTTP ${response.status}`, cors, text: await response.text() };
+    } catch {
+      return { ok: false, status: "no response", cors: null, text: "" };
+    }
+  };
+  const base = siteBase(target.publicUrl, siteId);
+  const { manifest } = await readLive(project);
+  const [page, loader, live] = await Promise.all([
+    get(origin),
+    get(new URL("../../loader.js", base).href),
+    get(`${base}manifest.json`),
+  ]);
+  const tagged = page.text.includes(`data-site="${siteId}"`);
+  let release: number | null = null;
+  try {
+    release = JSON.parse(live.text).release;
+  } catch {}
+  return [
+    {
+      name: "Script tag",
+      ok: tagged,
+      detail: tagged
+        ? `Found on ${origin}`
+        : `Not in the HTML of ${origin} (${page.status}). A tag added by JavaScript is not seen here.`,
+    },
+    { name: "Loader", ok: loader.ok, detail: loader.ok ? "Served" : `Not served: ${loader.status}` },
+    {
+      name: "Published release",
+      ok: manifest !== null && release === manifest.release,
+      detail: !manifest
+        ? "Nothing published yet"
+        : release === manifest.release
+          ? `Visitors get release ${release}`
+          : `Visitors get ${release ? `release ${release}` : live.status}, expected release ${manifest.release}. A CDN cache can cause a short delay.`,
+    },
+    {
+      name: "Cross-origin access",
+      ok: !live.ok || live.cors === "*" || live.cors === origin,
+      detail: !live.ok
+        ? "Checked after the first publish"
+        : live.cors
+          ? `Allowed for ${live.cors}`
+          : "The hosting address does not send Access-Control-Allow-Origin",
+    },
+  ];
 }

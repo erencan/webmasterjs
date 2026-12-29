@@ -21,7 +21,11 @@ interface Slot {
 
 declare global {
   interface Window {
-    __webmaster?: { modules?: Record<string, Mount>; sites?: Record<string, true> };
+    __webmaster?: {
+      modules?: Record<string, Mount>;
+      /** Per site, what happened to each widget. Read by the preview tool. */
+      sites?: Record<string, Record<string, string>>;
+    };
   }
 }
 
@@ -36,14 +40,14 @@ if (tag && siteId) {
   const registry = (window.__webmaster ??= {});
   const sites = (registry.sites ??= {});
   if (!sites[siteId]) {
-    sites[siteId] = true;
-    start(siteId, new URL(`sites/${siteId}/`, tag.src).href).catch((error) =>
+    const status = (sites[siteId] = {});
+    start(siteId, status, new URL(`sites/${siteId}/`, tag.src).href).catch((error) =>
       warn("Not started.", error),
     );
   }
 }
 
-async function start(site: string, base: string) {
+async function start(site: string, status: Record<string, string>, base: string) {
   const response = await fetch(`${base}manifest.json`, {
     cache: "no-cache",
     credentials: "omit",
@@ -75,7 +79,7 @@ async function start(site: string, base: string) {
       if (slot.link) slot.link.disabled = !wanted;
       if (!wanted || slot.mounted) continue;
       if (slot.assets === "ready") {
-        mount(slot, site, path);
+        mount(slot, site, path, status);
       } else if (slot.assets === "idle") {
         slot.assets = "loading";
         load(slot, base).then(
@@ -85,6 +89,7 @@ async function start(site: string, base: string) {
           },
           (error) => {
             slot.assets = "failed";
+            status[slot.widget.id] = `failed: ${error.message}`;
             slot.link?.remove();
             warn(`Skipped "${slot.widget.id}".`, error);
           },
@@ -97,15 +102,17 @@ async function start(site: string, base: string) {
   sync();
 }
 
-function mount(slot: Slot, site: string, path: string) {
+function mount(slot: Slot, site: string, path: string, status: Record<string, string>) {
   const { id, config } = slot.widget;
   const controller = new AbortController();
   const { signal } = controller;
   slot.mounted = { path, controller };
+  status[id] = "mounted";
 
   const fail = (error: unknown) => {
     if (signal.aborted) return;
     controller.abort();
+    status[id] = `failed: ${error}`;
     warn(`"${id}" failed.`, error);
   };
   const keep = (cleanup: void | Cleanup) => {

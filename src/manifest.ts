@@ -29,6 +29,10 @@ export interface Manifest {
   widgets: ManifestWidget[];
 }
 
+/** Where a site's files are served from. Always ends with a slash. */
+export const siteBase = (publicUrl: string, siteId: string) =>
+  `${publicUrl.replace(/\/*$/, "/")}sites/${siteId}/`;
+
 /** "*" matches any run of characters, slashes included. */
 export function matchesPath(patterns: string[], pathname: string): boolean {
   return patterns.some((pattern) => {

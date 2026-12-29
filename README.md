@@ -4,8 +4,8 @@
 feature, try it, and publish when you're ready.
 
 > Early development. Not on npm yet. What works today: drafting with Claude Code or by hand, previews
-> on the real site, a local approval panel, publishing to a static folder, switching off and rolling
-> back. Planned: S3-compatible hosting, signed releases and a free managed CDN.
+> on the real site, a local approval panel, signed releases on a static folder or an S3-compatible
+> bucket, switching off and rolling back. Planned: a free managed CDN.
 
 ## Try it on the demo shop
 
@@ -14,11 +14,10 @@ Needs Node 22.18 or later, and Chrome, Edge or Chromium for previews.
 ```sh
 npm install
 npm run build
-node dist/cli.js loader --dir examples/store/webmaster
 npm run example
 ```
 
-Keep that running and open http://localhost:4173/products/vase. In a second terminal, connect Claude
+The first start creates a site with its own signing key. Keep it running and open http://localhost:4173/products/vase. In a second terminal, connect Claude
 Code from this folder and start it:
 
 ```sh
@@ -64,6 +63,26 @@ export default function mount({ config, signal, waitFor }) {
 `paths` in `widget.json` decides where it runs. `*` matches anything, slashes included. In
 single-page apps the widget is removed and mounted again whenever the path changes.
 
+## Host the files yourself
+
+Any S3-compatible service with conditional writes works, such as Amazon S3 or Cloudflare R2. The
+bucket needs a public address and a CORS rule that allows `GET` from your site.
+
+```sh
+webmasterjs init --origin https://example.com --public-url https://static.example.com \
+  --bucket my-widgets --endpoint https://ACCOUNT_ID.r2.cloudflarestorage.com
+webmasterjs credentials   # asks for the access key, needs read, write and list
+webmasterjs loader        # uploads the loader and prints your script tag
+webmasterjs doctor        # checks what visitors can reach
+```
+
+To write to a folder that you deploy yourself, use `--out <folder>` instead of `--bucket` and
+`--endpoint`. Then a change is live after your next deploy.
+
+**Back up your signing key** with `webmasterjs key backup <file>`. It is stored in
+`~/.config/webmasterjs`, outside your project. Without it you cannot publish. You can make a new one
+with `webmasterjs key new`, but then the script tag on your site has to be replaced.
+
 ## What to know about safety
 
 - **A widget has full access to the pages it runs on**, including form fields. Read what you approve.
@@ -77,8 +96,12 @@ single-page apps the widget is removed and mounted again whenever the path chang
   upload nothing.
 - A draft can bundle npm packages, but no other files from your computer. Bundled packages are named
   in the approval page.
-- The browser checks each widget file against the hash in the manifest. The manifest itself is **not
-  signed yet**, so whoever can write to your hosting folder can change what runs on your site.
+- **Releases are signed on your computer.** The script tag carries your public key and pins the loader
+  with an integrity value. The loader refuses anything you did not sign, so someone who can only
+  write to your hosting can stop your widgets, but cannot run their own code.
+- What signing does not cover: a stolen signing key, a changed script tag, or bad code you approved.
+  A first-time visitor can be given an older release of yours. Returning visitors refuse it.
+- Signatures are only checked on `https` pages (and `localhost`). Widgets do not run on plain `http`.
 - If your site has a Content Security Policy, allow the hosting address in `script-src`,
   `style-src` and `connect-src`. The hosting address must send `Access-Control-Allow-Origin`.
 

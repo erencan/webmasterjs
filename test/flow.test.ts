@@ -1,24 +1,24 @@
 // End-to-end: a real browser on the demo shop, files served from a second origin.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { appendFile, cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { appendFile, cp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { after, afterEach, before, beforeEach, test } from "node:test";
 import { chromium, type Browser, type Page } from "playwright";
-// @ts-expect-error plain JS example
-import { startStore } from "../examples/store/server.mjs";
+import { backupKey, generateKey, restoreKey, saveKey } from "../src/keys.ts";
+import type { Manifest } from "../src/manifest.ts";
 import { Project } from "../src/project.ts";
 import {
-  applyPlan, installLoader, planPublish, planRollback, planToggle, type Plan,
+  applyPlan, planPublish, planRollback, planToggle, readLive, replaceKey, scriptTag, sign, type Plan,
 } from "../src/publish.ts";
+import { setUp } from "./helpers.ts";
 
 const SHOP = "http://localhost:4173";
 const BAR = ".wm-shipping-bar";
 let browser: Browser;
 let root: string;
 let project: Project;
-let stop: (() => void) | undefined;
+let shop: Awaited<ReturnType<typeof setUp>>;
 let page: Page;
 let pageErrors: string[];
 
@@ -28,21 +28,15 @@ before(async () => {
 after(() => browser.close());
 
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "wm-"));
-  const example = new URL("../examples/store/webmaster/", import.meta.url);
-  await cp(new URL("widgets", example), join(root, "webmaster/widgets"), { recursive: true });
-  await cp(new URL("webmaster.json", example), join(root, "webmaster/webmaster.json"));
-  project = await Project.open(join(root, "webmaster"));
-  await installLoader(project);
-  stop = await startStore(join(root, "cdn"));
+  shop = await setUp();
+  ({ root, project } = shop);
   page = await browser.newPage();
   pageErrors = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
 });
 afterEach(async () => {
   await page?.close();
-  stop?.();
-  await rm(root, { recursive: true });
+  await shop?.tearDown();
   assert.deepEqual(pageErrors, []);
 });
 
@@ -131,8 +125,8 @@ test("the second of two concurrent publishes is refused", async () => {
   const second = await planPublish(project, "note");
   await applyPlan(project, first, first.digest);
   await assert.rejects(applyPlan(project, second, second.digest), /Someone else published/);
-  const live = JSON.parse(await readFile(cdn("manifest.json"), "utf8"));
-  assert.deepEqual(live.widgets.map((w: { id: string }) => w.id), ["shipping-bar"]);
+  const { manifest } = await readLive(project);
+  assert.deepEqual(manifest?.widgets.map((w) => w.id), ["shipping-bar"]);
   await publish("note"); // and it recovers after a fresh review
 });
 
@@ -203,17 +197,36 @@ test("a closed bar stays closed for the session and fits two lines on a phone", 
   assert.equal(await page.locator(BAR).count(), 0);
 });
 
+const loaderFile = async () =>
+  (await readdir(join(root, "cdn"))).find((name) => name.startsWith("loader-"))!;
+/** A validly signed manifest that says something else. */
+const resign = async (change: Partial<Manifest>) => {
+  const { manifest } = await readLive(project);
+  await writeFile(cdn("manifest.json"), await sign({ ...manifest!, ...change }, shop.key, Date.now()));
+};
+
 const failures: Record<string, () => Promise<unknown>> = {
   "tampered script": () => appendFile(cdn("widgets/shipping-bar/v1/index.js"), ";window.hacked=1"),
   "missing script": () => rm(cdn("widgets/shipping-bar/v1/index.js")),
   "tampered style": () => appendFile(cdn("widgets/shipping-bar/v1/style.css"), "body{display:none}"),
   "broken manifest": () => writeFile(cdn("manifest.json"), "{"),
   "missing manifest": () => rm(cdn("manifest.json")),
-  "missing loader": () => rm(join(root, "cdn/loader.js")),
-  "another origin": async () => {
+  "missing loader": async () => rm(join(root, "cdn", await loaderFile())),
+  "tampered loader": async () => appendFile(join(root, "cdn", await loaderFile()), ";window.hacked=1"),
+  "edited manifest": async () => {
     const text = await readFile(cdn("manifest.json"), "utf8");
-    await writeFile(cdn("manifest.json"), text.replace(SHOP, "https://example.com"));
+    await writeFile(cdn("manifest.json"), text.replace("/products/*", "/*"));
   },
+  "manifest signed by someone else": async () => {
+    const { manifest } = await readLive(project);
+    await writeFile(cdn("manifest.json"), await sign(manifest!, await generateKey("demo-store"), Date.now()));
+  },
+  "unsigned manifest": async () => {
+    const { manifest } = await readLive(project);
+    await writeFile(cdn("manifest.json"), JSON.stringify(manifest));
+  },
+  "manifest of another site": async () => resign({ siteId: "other" }),
+  "another origin": async () => resign({ origin: "https://example.com" }),
 };
 for (const [name, damage] of Object.entries(failures)) {
   test(`the shop keeps working with: ${name}`, async () => {
@@ -243,4 +256,53 @@ test("the CLI publishes only after a person approves in a terminal", async () =>
   assert.equal(piped.status, 1);
   assert.match(piped.stderr, /needs a person/);
   await assert.rejects(readFile(cdn("manifest.json")));
+});
+
+test("a returning visitor is not given an older release again", async () => {
+  await publish();
+  const old = await readFile(cdn("manifest.json"));
+  await setText("Second text");
+  await publish();
+  await open();
+  assert.equal(await barText(), "Second text");
+  await writeFile(cdn("manifest.json"), old);
+  await open();
+  assert.equal(await page.locator(BAR).count(), 0);
+});
+
+test("publishing refuses to build on files someone else changed", async () => {
+  await addSecondWidget();
+  await publish();
+  await writeFile(
+    cdn("manifest.json"),
+    await sign((await readLive(project)).manifest!, await generateKey("demo-store"), Date.now()),
+  );
+  await assert.rejects(publish("note"), /not signed by this site's key/);
+});
+
+test("a key can be backed up, lost, restored and replaced", async () => {
+  await publish();
+  const backup = join(root, "backup.json");
+  await backupKey(shop.key, backup);
+  await assert.rejects(backupKey(shop.key, backup), /Could not write/, "never overwrites");
+  await rm(join(root, "home"), { recursive: true });
+  await setText("Second text");
+  await assert.rejects(publish(), /not on this computer/);
+
+  const other = await generateKey("demo-store");
+  const mixed = join(root, "mixed.json");
+  await backupKey({ ...shop.key, privateKey: other.privateKey }, mixed);
+  await assert.rejects(restoreKey(mixed, "demo-store", project.config.publicKey), /damaged/);
+  await restoreKey(backup, "demo-store", project.config.publicKey);
+  await publish();
+
+  await replaceKey(project);
+  await open();
+  assert.equal(await page.locator(BAR).count(), 0, "the old tag does not trust the new key");
+  const reopened = await Project.open(project.dir);
+  assert.notEqual(reopened.config.publicKey, shop.key.publicKey);
+  assert.match(await scriptTag(reopened), new RegExp(`data-key="${reopened.config.publicKey.replace(/[+]/g, "\\+")}"`));
+  assert.equal((await readLive(reopened)).manifest?.widgets[0]?.version, 2);
+  await saveKey(shop.key);
+  await assert.rejects(planToggle(reopened, "shipping-bar", false), /does not match/);
 });

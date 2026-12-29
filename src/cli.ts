@@ -3,12 +3,16 @@ import { existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
+import { Writable } from "node:stream";
 import { parseArgs } from "node:util";
 import { serveMcp } from "./mcp.ts";
+import {
+  backupKey, fingerprint, generateKey, loadKey, restoreKey, saveCredentials, saveKey,
+} from "./keys.ts";
 import { Preview } from "./preview.ts";
 import { DEFAULT_EXCLUDE, Project, toJson, UserError } from "./project.ts";
 import {
-  applyPlan, checkInstall, draftVersion, installLoader, planPreview, planPublish, planRollback, planToggle, readLive, scriptTag,
+  applyPlan, checkInstall, draftVersion, installLoader, planPreview, planPublish, planRollback, planToggle, readLive, replaceKey, scriptTag,
   type Plan,
 } from "./publish.ts";
 import { openInBrowser, startStudio } from "./studio/server.ts";
@@ -16,7 +20,11 @@ import { Workbench } from "./workbench.ts";
 
 const HELP = `Webmaster.js
 
-  webmasterjs init --origin <site url> --out <folder> --public-url <folder url>
+  webmasterjs init --origin <site url> --public-url <address of the files> \\
+                   --out <folder>
+                or --bucket <name> --endpoint <url> [--region auto] [--prefix <folder>]
+  webmasterjs credentials  Store the access key for an S3-compatible bucket
+  webmasterjs key backup <file> | key restore <file> | key new
   webmasterjs new <widget>
   webmasterjs status
   webmasterjs publish <widget>
@@ -52,6 +60,10 @@ async function main() {
       origin: { type: "string" },
       out: { type: "string" },
       "public-url": { type: "string" },
+      bucket: { type: "string" },
+      endpoint: { type: "string" },
+      region: { type: "string", default: "auto" },
+      prefix: { type: "string", default: "" },
       version: { type: "string" },
       path: { type: "string" },
       help: { type: "boolean", short: "h" },
@@ -61,19 +73,30 @@ async function main() {
   if (!command || values.help) return console.log(HELP);
 
   if (command === "init") {
-    const { origin, out, "public-url": publicUrl } = values;
-    if (!origin || !out || !publicUrl) {
-      throw new UserError("init needs --origin, --out and --public-url");
+    const { origin, out, bucket, endpoint, region, prefix, "public-url": publicUrl } = values;
+    if (!origin || !publicUrl || !(out || (bucket && endpoint))) {
+      throw new UserError("init needs --origin, --public-url, and --out or --bucket with --endpoint");
     }
     if (!URL.canParse(origin)) throw new UserError(`Not a valid URL: ${origin}`);
+    const siteId = randomBytes(6).toString("hex");
+    const key = await generateKey(siteId);
     const project = await Project.create(values.dir, {
       schemaVersion: 1,
-      siteId: randomBytes(6).toString("hex"),
+      siteId,
       origin: new URL(origin).origin,
       exclude: DEFAULT_EXCLUDE,
-      target: { type: "folder", dir: out, publicUrl },
+      publicKey: key.publicKey,
+      target: out
+        ? { type: "folder", dir: out, publicUrl }
+        : { type: "s3", endpoint: endpoint!, bucket: bucket!, region, prefix, publicUrl },
     });
-    console.log(`Add this tag to your site once:\n\n  ${await installLoader(project)}\n`);
+    await saveKey(key);
+    if (!out) {
+      console.log('Next: run "webmasterjs credentials", then "webmasterjs loader" to get your script tag.');
+    } else {
+      console.log(`Add this tag to your site once:\n\n  ${await installLoader(project)}\n`);
+    }
+    console.log('Then run "webmasterjs key backup <file>" and keep that file somewhere safe.');
     return;
   }
 
@@ -99,6 +122,10 @@ async function main() {
       }
       return confirmAndApply(project, await planRollback(project, widget(), version));
     }
+    case "credentials":
+      return credentials(project);
+    case "key":
+      return keys(project, id, positionals[2]);
     case "studio":
       return studio(project);
     case "mcp":
@@ -112,11 +139,59 @@ async function main() {
       return;
     }
     case "tag":
-      return console.log(scriptTag(project));
+      return console.log(await scriptTag(project));
     case "loader":
       return console.log(await installLoader(project));
     default:
       throw new UserError(`Unknown command "${command}"\n\n${HELP}`);
+  }
+}
+
+async function ask(question: string, hidden = false): Promise<string> {
+  if (!process.stdin.isTTY || !process.stdout.isTTY) {
+    throw new UserError("This needs a person at a terminal. Nothing was changed.");
+  }
+  const output = hidden
+    ? new Writable({ write: (_chunk, _encoding, done) => done() })
+    : process.stdout;
+  if (hidden) process.stdout.write(question);
+  const prompt = createInterface({ input: process.stdin, output, terminal: true });
+  const answer = await prompt.question(hidden ? "" : question);
+  prompt.close();
+  if (hidden) process.stdout.write("\n");
+  return answer.trim();
+}
+
+async function credentials(project: Project) {
+  if (project.config.target.type !== "s3") {
+    throw new UserError("This site publishes to a folder, which needs no credentials");
+  }
+  const accessKeyId = await ask("Access key id: ");
+  const secretAccessKey = await ask("Secret access key (not shown): ", true);
+  if (!accessKeyId || !secretAccessKey) throw new UserError("Both values are needed");
+  await saveCredentials(project.config.siteId, { accessKeyId, secretAccessKey });
+  console.log("Saved on this computer, outside the project.");
+}
+
+async function keys(project: Project, action?: string, file?: string) {
+  const { siteId, publicKey } = project.config;
+  if (action === "backup" && file) {
+    const written = await backupKey(await loadKey(siteId, publicKey), file);
+    console.log(
+      `Wrote ${written}. Whoever has this file and can write to your hosting can change your site. Keep it private and out of Git.`,
+    );
+  } else if (action === "restore" && file) {
+    await restoreKey(file, siteId, publicKey);
+    console.log(`Restored key ${fingerprint(publicKey)}.`);
+  } else if (action === "new") {
+    console.log("With a new key, every widget stops until you replace the script tag on your site.");
+    if ((await ask("Type yes to make a new key: ")).toLowerCase() !== "yes") {
+      return console.log("Cancelled. Nothing was changed.");
+    }
+    await replaceKey(project);
+    console.log(`Replace the tag on your site with this one:\n\n  ${await installLoader(project)}\n`);
+  } else {
+    throw new UserError("Use key backup <file>, key restore <file> or key new");
   }
 }
 
@@ -200,13 +275,7 @@ function describe(project: Project, plan: Plan) {
 
 async function confirmAndApply(project: Project, plan: Plan) {
   console.log(`${describe(project, plan)}\n`);
-  if (!process.stdin.isTTY || !process.stdout.isTTY) {
-    throw new UserError("Going live needs a person to approve it in a terminal. Nothing was published.");
-  }
-  const prompt = createInterface({ input: process.stdin, output: process.stdout });
-  const answer = await prompt.question("Make this live? Type yes to approve: ");
-  prompt.close();
-  if (answer.trim().toLowerCase() !== "yes") return console.log("Cancelled. Nothing was published.");
+  if ((await ask("Make this live? Type yes to approve: ")).toLowerCase() !== "yes") return console.log("Cancelled. Nothing was published.");
   await applyPlan(project, plan, plan.digest);
   console.log(`Live as release ${plan.manifest.release}. Open tabs update on their next page load.`);
 }

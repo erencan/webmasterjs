@@ -1,11 +1,15 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { isDeepStrictEqual } from "node:util";
-import { SCHEMA_VERSION, siteBase, type Manifest, type ManifestWidget } from "./manifest.ts";
+import { generateKey, loadKey, saveKey, seal, type SiteKey } from "./keys.ts";
+import { openManifest, SCHEMA_VERSION, siteBase, type Manifest, type ManifestWidget } from "./manifest.ts";
 import {
   integrity, toJson, UserError,
   type Project, type Source, type WidgetBuild, type WidgetVersion,
 } from "./project.ts";
+
+/** The date is added when it is signed. */
+export type UnsignedManifest = Omit<Manifest, "publishedAt">;
 
 /**
  * A change that is ready for approval. It holds the exact bytes that will go
@@ -16,7 +20,7 @@ export interface Plan {
   widgetId: string;
   before: ManifestWidget | null;
   after: ManifestWidget;
-  manifest: Manifest;
+  manifest: UnsignedManifest;
   /** Identifies the change. Approval is given to this value. */
   digest: string;
   files: Map<string, Buffer>;
@@ -32,14 +36,15 @@ const sitePath = (project: Project, path: string) => `sites/${project.config.sit
 export async function readLive(project: Project): Promise<{ raw: Buffer | null; manifest: Manifest | null }> {
   const raw = await project.target.read(sitePath(project, "manifest.json"));
   if (!raw) return { raw, manifest: null };
-  let manifest: Manifest;
-  try {
-    manifest = JSON.parse(raw.toString());
-  } catch {
-    throw new UserError("The live manifest is not valid JSON");
-  }
-  if (manifest.schemaVersion !== SCHEMA_VERSION || manifest.siteId !== project.config.siteId) {
-    throw new UserError("The live manifest belongs to another site or version");
+  // Every publish signs the other widgets again, so never build on a manifest
+  // that someone else changed.
+  const manifest = await openManifest(raw.toString(), project.config.publicKey).catch((error) => {
+    throw new UserError(
+      `The live manifest was not signed by this site's key (${error.message}). Someone may have changed your published files.`,
+    );
+  });
+  if (manifest.siteId !== project.config.siteId) {
+    throw new UserError("The live manifest belongs to another site");
   }
   return { raw, manifest };
 }
@@ -94,6 +99,7 @@ async function requireLive(project: Project, id: string): Promise<ManifestWidget
 
 async function makePlan(...args: Parameters<typeof compose>): Promise<Plan> {
   const plan = await compose(...args);
+  await signingKey(args[0]); // better to find out before someone approves
   if (isDeepStrictEqual(plan.before, plan.after) && !plan.settingsChanged) {
     throw new UserError(
       `Nothing to do: "${plan.widgetId}" v${plan.after.version} is already in that state`,
@@ -136,7 +142,7 @@ async function compose(
   const settingsChanged =
     live !== null && !isDeepStrictEqual([live.origin, live.exclude], [origin, exclude]);
   const others = live?.widgets.filter((w) => w.id !== id) ?? [];
-  const manifest: Manifest = {
+  const manifest: UnsignedManifest = {
     schemaVersion: SCHEMA_VERSION,
     siteId,
     origin,
@@ -157,6 +163,7 @@ async function compose(
 /** Publishes an approved plan. The manifest goes last, so visitors see all or nothing. */
 export async function applyPlan(project: Project, plan: Plan, approvedDigest: string): Promise<void> {
   if (approvedDigest !== plan.digest) throw new UserError("This change was not approved");
+  const key = await signingKey(project);
   if (plan.newVersion) {
     await project.saveVersion(plan.widgetId, plan.after.version, plan.newVersion);
   }
@@ -169,7 +176,7 @@ export async function applyPlan(project: Project, plan: Plan, approvedDigest: st
       throw new UserError(`${path} was not stored correctly. Nothing went live.`);
     }
   }
-  const next = toJson(plan.manifest);
+  const next = await sign(plan.manifest, key, await publishedAt(project, plan.base));
   if (!(await project.target.swap(sitePath(project, "manifest.json"), plan.base, next))) {
     throw new UserError(
       "Someone else published in the meantime. Nothing went live. Review the change and try again.",
@@ -178,18 +185,59 @@ export async function applyPlan(project: Project, plan: Plan, approvedDigest: st
   await project.target.write(sitePath(project, `releases/${plan.manifest.release}.json`), next);
 }
 
-/** Puts the loader next to the published files. It never changes on publish. */
+const signingKey = ({ config }: Project) => loadKey(config.siteId, config.publicKey);
+
+export const sign = (manifest: UnsignedManifest, key: Pick<SiteKey, "privateKey">, publishedAt: number) =>
+  seal(JSON.stringify({ ...manifest, publishedAt } satisfies Manifest), key);
+
+/** Now, or just after the live release if this computer's clock is behind. */
+async function publishedAt(project: Project, base: Buffer | null): Promise<number> {
+  const live = base ? await openManifest(base.toString(), project.config.publicKey) : null;
+  return Math.max(Date.now(), (live?.publishedAt ?? 0) + 1);
+}
+
+/** Replaces the signing key and signs what is live with the new one. */
+export async function replaceKey(project: Project): Promise<void> {
+  const { raw, manifest } = await readLive(project);
+  const old = await signingKey(project).catch(() => null); // may be lost
+  const key = await generateKey(project.config.siteId);
+  await saveKey(key);
+  try {
+    if (raw && manifest) {
+      const { publishedAt: before, ...rest } = manifest;
+      const next = await sign(rest, key, Math.max(Date.now(), before + 1));
+      if (!(await project.target.swap(sitePath(project, "manifest.json"), raw, next))) {
+        throw new UserError("Someone published in the meantime. Run the command again.");
+      }
+    }
+  } catch (error) {
+    if (old) await saveKey(old);
+    throw error;
+  }
+  await project.setPublicKey(key.publicKey);
+}
+
+const readLoader = () => readFile(new URL("../dist/loader.js", import.meta.url));
+
+// The name contains the hash, so a newer loader never breaks a tag that is
+// already on a site: that tag's integrity value matches only its own file.
+const loaderName = (loader: Buffer) =>
+  `loader-${createHash("sha256").update(loader).digest("hex").slice(0, 12)}.js`;
+
+/** Puts the loader next to the published files and returns the script tag. */
 export async function installLoader(project: Project): Promise<string> {
-  await project.target.write(
-    "loader.js",
-    await readFile(new URL("../dist/loader.js", import.meta.url)),
-  );
+  const loader = await readLoader();
+  await project.target.write(loaderName(loader), loader);
   return scriptTag(project);
 }
 
-export function scriptTag({ config }: Project): string {
-  const loader = new URL("../../loader.js", siteBase(config.target.publicUrl, config.siteId));
-  return `<script defer src="${loader}" data-site="${config.siteId}"></script>`;
+const loaderUrl = ({ config }: Project, loader: Buffer) =>
+  new URL(`../../${loaderName(loader)}`, siteBase(config.target.publicUrl, config.siteId)).href;
+
+export async function scriptTag(project: Project): Promise<string> {
+  const loader = await readLoader();
+  const { siteId, publicKey } = project.config;
+  return `<script defer src="${loaderUrl(project, loader)}" integrity="${integrity(loader)}" crossorigin="anonymous" data-site="${siteId}" data-key="${publicKey}"></script>`;
 }
 
 export interface Check {
@@ -200,7 +248,7 @@ export interface Check {
 
 /** Looks at the public addresses the way a visitor's browser would. */
 export async function checkInstall(project: Project): Promise<Check[]> {
-  const { origin, siteId, target } = project.config;
+  const { origin, siteId, publicKey, target } = project.config;
   const get = async (url: string) => {
     try {
       const response = await fetch(url, {
@@ -215,34 +263,38 @@ export async function checkInstall(project: Project): Promise<Check[]> {
     }
   };
   const base = siteBase(target.publicUrl, siteId);
+  const file = await readLoader();
   const { manifest } = await readLive(project);
   const [page, loader, live] = await Promise.all([
     get(origin),
-    get(new URL("../../loader.js", base).href),
+    get(loaderUrl(project, file)),
     get(`${base}manifest.json`),
   ]);
-  const tagged = page.text.includes(`data-site="${siteId}"`);
-  let release: number | null = null;
-  try {
-    release = JSON.parse(live.text).release;
-  } catch {}
+  const has = (text: string) => page.text.includes(text);
+  const tag = !has(`data-site="${siteId}"`)
+    ? [false, `Not in the HTML of ${origin} (${page.status}). A tag added by JavaScript is not seen here.`] as const
+    : !has(`data-key="${publicKey}"`)
+      ? [false, "The tag on the site has another key. Replace it with the current tag."] as const
+      : !has(integrity(file))
+        ? [true, `Found on ${origin}. A newer loader is available: replace the tag when it suits you.`] as const
+        : [true, `Found on ${origin}`] as const;
+  const seen = await openManifest(live.text, publicKey).then((m) => m.release, () => null);
+  const loaderOk = loader.ok && integrity(Buffer.from(loader.text)) === integrity(file);
   return [
+    { name: "Script tag", ok: tag[0], detail: tag[1] },
     {
-      name: "Script tag",
-      ok: tagged,
-      detail: tagged
-        ? `Found on ${origin}`
-        : `Not in the HTML of ${origin} (${page.status}). A tag added by JavaScript is not seen here.`,
+      name: "Loader",
+      ok: loaderOk,
+      detail: loaderOk ? "Served" : loader.ok ? "The served file was changed" : `Not served: ${loader.status}`,
     },
-    { name: "Loader", ok: loader.ok, detail: loader.ok ? "Served" : `Not served: ${loader.status}` },
     {
       name: "Published release",
-      ok: manifest !== null && release === manifest.release,
+      ok: manifest !== null && seen === manifest.release,
       detail: !manifest
         ? "Nothing published yet"
-        : release === manifest.release
-          ? `Visitors get release ${release}`
-          : `Visitors get ${release ? `release ${release}` : live.status}, expected release ${manifest.release}. A CDN cache can cause a short delay.`,
+        : seen === manifest.release
+          ? `Visitors get release ${seen}`
+          : `Visitors get ${seen ? `release ${seen}` : live.ok ? "a file that is not signed by you" : live.status}, expected release ${manifest.release}. A CDN cache can cause a short delay.`,
     },
     {
       name: "Cross-origin access",

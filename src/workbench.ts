@@ -189,6 +189,6 @@ export class Workbench {
   }
 
   async settings() {
-    return { tag: scriptTag(this.project), checks: await checkInstall(this.project) };
+    return { tag: await scriptTag(this.project), checks: await checkInstall(this.project) };
   }
 }

@@ -1,7 +1,8 @@
 import { Browser } from "./browser.ts";
+import { generateKey, type SiteKey } from "./keys.ts";
 import { matchesPath, siteBase } from "./manifest.ts";
-import { toJson, UserError, type Project } from "./project.ts";
-import type { Plan } from "./publish.ts";
+import { UserError, type Project } from "./project.ts";
+import { sign, type Plan } from "./publish.ts";
 
 const LOAD_TIMEOUT = 30_000;
 const TYPES: Record<string, string> = {
@@ -45,6 +46,8 @@ export class Preview {
   private browser: Browser | null = null;
   private page = "";
   private plan: Plan | null = null;
+  private manifest: Buffer = Buffer.alloc(0);
+  private key: SiteKey | null = null;
   private messages: string[] = [];
   private queue: Promise<unknown> = Promise.resolve();
   private project: Project;
@@ -67,6 +70,10 @@ export class Preview {
         `"${plan.widgetId}" does not run on ${pathname}. Its paths are ${plan.after.paths.join(", ")}`,
       );
     }
+    // Signed with a throwaway key that only the preview browser trusts, so a
+    // draft never exists as a validly signed release.
+    this.key ??= await generateKey(this.project.config.siteId);
+    this.manifest = await sign(plan.manifest, this.key, Date.now());
     this.plan = plan;
     this.messages = [];
     const browser = await this.ensureBrowser();
@@ -133,6 +140,11 @@ export class Preview {
           if (targetInfo.type === "page") {
             await browser.send("Fetch.enable", { patterns: [{ urlPattern: `${base}*` }] }, sessionId);
             await browser.send("Page.enable", {}, sessionId);
+            await browser.send(
+              "Page.addScriptToEvaluateOnNewDocument",
+              { source: `window.__webmaster = { previewKey: ${JSON.stringify(this.key!.publicKey)} };` },
+              sessionId,
+            );
             await browser.send("Runtime.enable", {}, sessionId);
           }
           await browser.send("Runtime.runIfWaitingForDebugger", {}, sessionId);
@@ -155,7 +167,7 @@ export class Preview {
     const path = url.slice(base.length);
     const body =
       path === "manifest.json"
-        ? toJson(plan.manifest)
+        ? this.manifest
         : plan.files.get(`sites/${this.project.config.siteId}/${path}`);
     if (!body) return null;
     return {

@@ -1,20 +1,18 @@
 // The panel, the preview browser and the MCP server, against the demo shop.
 import assert from "node:assert/strict";
-import { chmod, cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { chmod, readFile, writeFile } from "node:fs/promises";
 import { request as httpRequest } from "node:http";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, afterEach, before, beforeEach, test } from "node:test";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { chromium, type Browser, type Page } from "playwright";
-// @ts-expect-error plain JS example
-import { startStore } from "../examples/store/server.mjs";
-import { Project } from "../src/project.ts";
-import { installLoader, planPreview } from "../src/publish.ts";
+import type { Project } from "../src/project.ts";
+import { planPreview } from "../src/publish.ts";
 import { inspectPage } from "../src/preview.ts";
 import { startStudio, type Studio } from "../src/studio/server.ts";
 import { Workbench } from "../src/workbench.ts";
+import { setUp } from "./helpers.ts";
 
 process.env.WEBMASTERJS_HEADLESS = "1";
 const PRODUCT = "http://localhost:4173/products/vase";
@@ -24,28 +22,22 @@ let root: string;
 let project: Project;
 let bench: Workbench;
 let studio: Studio;
-let stop: (() => void) | undefined;
+let shop: Awaited<ReturnType<typeof setUp>>;
 
 before(async () => {
   browser = await chromium.launch();
 });
 after(() => browser.close());
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "wm-"));
-  const example = new URL("../examples/store/webmaster/", import.meta.url);
-  await cp(new URL("widgets", example), join(root, "webmaster/widgets"), { recursive: true });
-  await cp(new URL("webmaster.json", example), join(root, "webmaster/webmaster.json"));
-  project = await Project.open(join(root, "webmaster"));
-  await installLoader(project);
+  shop = await setUp();
+  ({ root, project } = shop);
   bench = new Workbench(project);
   studio = await startStudio(bench, { mcpCommand: "claude mcp add ..." });
-  stop = await startStore(join(root, "cdn"));
 });
 afterEach(async () => {
   studio?.close();
   await bench?.preview.close();
-  stop?.();
-  await rm(root, { recursive: true });
+  await shop?.tearDown();
 });
 
 const publishNow = async () => bench.approve(await bench.request("publish", "shipping-bar"));

@@ -4,14 +4,33 @@ import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import { FolderTarget, type Target } from "./target.ts";
+import { UserError } from "./errors.ts";
+import { loadCredentials } from "./keys.ts";
+import { FolderTarget, S3Target, type Target } from "./target.ts";
+
+export { UserError };
 
 export interface ProjectConfig {
   schemaVersion: 1;
   siteId: string;
   origin: string;
   exclude: string[];
-  target: { type: "folder"; dir: string; publicUrl: string };
+  /** Checks that a release was signed by this site. The private half is not in the project. */
+  publicKey: string;
+  target: FolderConfig | S3Config;
+}
+export interface FolderConfig {
+  type: "folder";
+  dir: string;
+  publicUrl: string;
+}
+export interface S3Config {
+  type: "s3";
+  endpoint: string;
+  bucket: string;
+  region: string;
+  prefix: string;
+  publicUrl: string;
 }
 
 /** A built, immutable version of a widget. */
@@ -35,8 +54,6 @@ export const CONFIG_FILE = "webmaster.json";
 export const DEFAULT_EXCLUDE = [
   "checkout", "payment", "login", "signin", "account", "admin", "odeme", "giris", "hesap",
 ].map((word) => `*/${word}*`);
-
-export class UserError extends Error {}
 
 export const integrity = (data: Buffer) =>
   `sha384-${createHash("sha384").update(data).digest("base64")}`;
@@ -99,7 +116,11 @@ export class Project {
   private constructor(dir: string, config: ProjectConfig) {
     this.dir = dir;
     this.config = config;
-    this.target = new FolderTarget(resolve(dir, config.target.dir));
+    const { target, siteId } = config;
+    this.target =
+      target.type === "s3"
+        ? new S3Target({ ...target, credentials: () => loadCredentials(siteId) })
+        : new FolderTarget(resolve(dir, target.dir));
   }
 
   static async open(dir: string): Promise<Project> {
@@ -115,9 +136,20 @@ export class Project {
     }
     if (!Array.isArray(raw.exclude)) throw new UserError(`"exclude" must be a list`);
     if (raw.exclude.length) assertPatterns(raw.exclude, `"exclude"`);
-    if (raw.target?.type !== "folder" || !raw.target.dir || !URL.canParse(raw.target.publicUrl)) {
-      throw new UserError(`"target" needs type "folder", a dir and a publicUrl`);
+    if (!/^[A-Za-z0-9+/]{87}=$/.test(raw.publicKey)) {
+      throw new UserError(`"publicKey" is missing or not valid in ${file}`);
     }
+    const { target } = raw;
+    const missing = {
+      folder: ["dir", "publicUrl"],
+      s3: ["endpoint", "bucket", "region", "publicUrl"],
+    }[target?.type as string]?.filter((name) => typeof target[name] !== "string" || !target[name]);
+    if (!missing) throw new UserError(`"target" needs the type "folder" or "s3"`);
+    if (missing.length) throw new UserError(`"target" is missing ${missing.join(", ")}`);
+    for (const url of [target.publicUrl, target.endpoint]) {
+      if (url !== undefined && !/^https?:\/\/[^/]/.test(url)) throw new UserError(`Not a web address: ${url}`);
+    }
+    if (target.type === "s3") target.prefix ??= "";
     return new Project(dir, raw as ProjectConfig);
   }
 
@@ -127,6 +159,11 @@ export class Project {
     await mkdir(dir, { recursive: true });
     await writeFile(file, toJson(config));
     return Project.open(dir);
+  }
+
+  async setPublicKey(publicKey: string): Promise<void> {
+    this.config.publicKey = publicKey;
+    await writeFile(join(this.dir, CONFIG_FILE), toJson(this.config));
   }
 
   widgetDir(id: string) {
@@ -159,11 +196,10 @@ export class Project {
     if (!entry) throw new UserError(`"${id}" needs an index.js or index.ts`);
 
     const source = await readFolder(dir);
-    const key = JSON.stringify(`${this.config.siteId}/${id}`);
     const result = await build({
       stdin: {
         contents: `import mount from "./${entry}";
-((window.__webmaster ??= {}).modules ??= {})[${key}] = mount;`,
+((window.__webmaster ??= {}).modules ??= {})[${JSON.stringify(id)}] = mount;`,
         resolveDir: dir,
       },
       bundle: true,

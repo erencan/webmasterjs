@@ -1,6 +1,6 @@
 // Runs on the visitor's page. Whatever goes wrong here must leave the host
 // site untouched: every failure path skips the widget and logs a warning.
-import { matchesPath, SCHEMA_VERSION, type Asset, type Manifest, type ManifestWidget } from "../manifest.ts";
+import { matchesPath, openManifest, type Asset, type ManifestWidget } from "../manifest.ts";
 
 interface WidgetContext {
   config: Record<string, unknown>;
@@ -16,6 +16,7 @@ interface Slot {
   widget: ManifestWidget;
   assets: "idle" | "loading" | "ready" | "failed";
   link?: HTMLLinkElement;
+  start?: Mount;
   mounted?: { path: string; controller: AbortController };
 }
 
@@ -25,6 +26,8 @@ declare global {
       modules?: Record<string, Mount>;
       /** Per site, what happened to each widget. Read by the preview tool. */
       sites?: Record<string, Record<string, string>>;
+      /** Set by the preview browser before any page script runs. */
+      previewKey?: string;
     };
   }
 }
@@ -36,30 +39,40 @@ const warn = (message: string, error?: unknown) =>
 
 const tag = document.currentScript as HTMLScriptElement | null;
 const siteId = tag?.dataset.site;
+const siteKey = tag?.dataset.key;
 if (tag && siteId) {
-  const registry = (window.__webmaster ??= {});
+  // An element with this id would also show up as window.__webmaster.
+  if (!Object.hasOwn(window, "__webmaster")) window.__webmaster = {};
+  const registry = window.__webmaster!;
   const sites = (registry.sites ??= {});
   if (!sites[siteId]) {
     const status = (sites[siteId] = {});
-    start(siteId, status, new URL(`sites/${siteId}/`, tag.src).href).catch((error) =>
+    const key = registry.previewKey ?? siteKey;
+    start(siteId, key, status, new URL(`sites/${siteId}/`, tag.src).href).catch((error) =>
       warn("Not started.", error),
     );
   }
 }
 
-async function start(site: string, status: Record<string, string>, base: string) {
+async function start(
+  site: string,
+  key: string | undefined,
+  status: Record<string, string>,
+  base: string,
+) {
+  if (!key) throw new Error("The script tag has no data-key");
   const response = await fetch(`${base}manifest.json`, {
     cache: "no-cache",
     credentials: "omit",
     signal: AbortSignal.timeout(TIMEOUT),
   });
   if (!response.ok) throw new Error(`manifest.json returned ${response.status}`);
-  const manifest = (await response.json()) as Manifest;
-  if (manifest.schemaVersion !== SCHEMA_VERSION) throw new Error("Unsupported manifest version");
+  const manifest = await openManifest(await response.text(), key);
   if (manifest.siteId !== site) throw new Error("Manifest belongs to another site");
   if (manifest.origin !== location.origin) {
     throw new Error(`Manifest is for ${manifest.origin}, not ${location.origin}`);
   }
+  refuseOlder(site, manifest.publishedAt);
   if (document.readyState === "loading") {
     await new Promise((done) => document.addEventListener("DOMContentLoaded", done, { once: true }));
   }
@@ -79,7 +92,7 @@ async function start(site: string, status: Record<string, string>, base: string)
       if (slot.link) slot.link.disabled = !wanted;
       if (!wanted || slot.mounted) continue;
       if (slot.assets === "ready") {
-        mount(slot, site, path, status);
+        mount(slot, path, status);
       } else if (slot.assets === "idle") {
         slot.assets = "loading";
         load(slot, base).then(
@@ -102,7 +115,20 @@ async function start(site: string, status: Record<string, string>, base: string)
   sync();
 }
 
-function mount(slot: Slot, site: string, path: string, status: Record<string, string>) {
+/** A stale or hostile server could offer an old, validly signed release again. */
+function refuseOlder(site: string, publishedAt: number) {
+  const name = `webmasterjs:${site}`;
+  let seen = 0;
+  try {
+    seen = Number(localStorage.getItem(name)) || 0;
+    if (publishedAt > seen) localStorage.setItem(name, String(publishedAt));
+  } catch {
+    // Storage can be blocked. Then there is nothing to compare with.
+  }
+  if (publishedAt < seen) throw new Error("The manifest is older than one seen before");
+}
+
+function mount(slot: Slot, path: string, status: Record<string, string>) {
   const { id, config } = slot.widget;
   const controller = new AbortController();
   const { signal } = controller;
@@ -129,9 +155,7 @@ function mount(slot: Slot, site: string, path: string, status: Record<string, st
   };
 
   try {
-    const start = window.__webmaster?.modules?.[`${site}/${id}`];
-    if (typeof start !== "function") throw new Error("Widget did not register");
-    const result = start({
+    const result = slot.start!({
       config: structuredClone(config),
       signal,
       waitFor: (selector, timeout = 10_000) => waitFor(selector, timeout, signal),
@@ -160,8 +184,16 @@ async function load(slot: Slot, base: string) {
   }
   const script = document.createElement("script");
   script.src = assetUrl(entry, base);
-  pending.push(insert(script, entry).finally(() => script.remove()));
+  pending.push(
+    insert(script, entry)
+      .then(() => {
+        slot.start = window.__webmaster?.modules?.[slot.widget.id];
+        delete window.__webmaster?.modules?.[slot.widget.id];
+      })
+      .finally(() => script.remove()),
+  );
   await Promise.all(pending);
+  if (typeof slot.start !== "function") throw new Error("Widget did not register");
 }
 
 function assetUrl(asset: Asset, base: string) {

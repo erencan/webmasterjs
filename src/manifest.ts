@@ -1,5 +1,5 @@
-// The contract between the publisher and the loader. Keep this file free of
-// Node and DOM APIs: it is bundled into both.
+// The contract between the publisher and the loader. It is bundled into both,
+// so use only what browsers and Node share.
 
 export const SCHEMA_VERSION = 1;
 
@@ -24,9 +24,36 @@ export interface Manifest {
   siteId: string;
   origin: string;
   release: number;
+  /** Milliseconds since 1970. Always grows, so a loader can refuse older ones. */
+  publishedAt: number;
   /** Site-wide paths where no widget ever runs (checkout, login, admin...). */
   exclude: string[];
   widgets: ManifestWidget[];
+}
+
+export const FORMAT = "webmasterjs/1";
+// P-256 rather than Ed25519: every browser with Web Crypto can verify it.
+export const CURVE = { name: "ECDSA", namedCurve: "P-256" };
+export const ALGORITHM = { name: "ECDSA", hash: "SHA-256" };
+
+const bytes = (base64: string) => Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+
+/** Opens a signed manifest. Throws unless `publicKey` signed exactly this text. */
+export async function openManifest(text: string, publicKey: string): Promise<Manifest> {
+  const { format, payload, signature } = JSON.parse(text);
+  if (format !== FORMAT || typeof payload !== "string" || typeof signature !== "string") {
+    throw new Error("Not a signed manifest");
+  }
+  // Browsers only offer Web Crypto on https and localhost.
+  const subtle = globalThis.crypto?.subtle;
+  if (!subtle) throw new Error("Signatures can only be checked on https pages");
+  const key = await subtle.importKey("raw", bytes(publicKey), CURVE, false, ["verify"]);
+  if (!(await subtle.verify(ALGORITHM, key, bytes(signature), new TextEncoder().encode(payload)))) {
+    throw new Error("The manifest signature is not valid");
+  }
+  const manifest = JSON.parse(payload) as Manifest;
+  if (manifest.schemaVersion !== SCHEMA_VERSION) throw new Error("Unsupported manifest version");
+  return manifest;
 }
 
 /** Where a site's files are served from. Always ends with a slash. */

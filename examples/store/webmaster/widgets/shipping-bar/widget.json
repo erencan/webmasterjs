@@ -1,0 +1,6 @@
+{
+  "paths": ["/products/*"],
+  "config": {
+    "text": "Free shipping on orders over $50"
+  }
+}

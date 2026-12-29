@@ -1,0 +1,33 @@
+.wm-shipping-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 4px 48px;
+  position: relative;
+  background: #1f5c4a;
+  color: #fff;
+  font: 500 14px/1.4 system-ui, sans-serif;
+  text-align: center;
+}
+.wm-shipping-bar span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.wm-shipping-bar button {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  translate: 0 -50%;
+  width: 40px;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}

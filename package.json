@@ -1,0 +1,32 @@
+{
+  "name": "webmasterjs",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Your AI is now your webmaster.",
+  "license": "MIT",
+  "author": "Eren Can",
+  "type": "module",
+  "bin": {
+    "webmasterjs": "dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc",
+    "test": "npm run build && node --test \"test/*.test.ts\"",
+    "example": "node examples/store/server.mjs"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "playwright": "^1.63.0",
+    "typescript": "^7.1.2"
+  }
+}

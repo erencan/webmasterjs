@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "siteId": "demo-store",
+  "origin": "http://localhost:4173",
+  "exclude": ["*/checkout*"],
+  "target": {
+    "type": "folder",
+    "dir": "../cdn",
+    "publicUrl": "http://localhost:4174/"
+  }
+}

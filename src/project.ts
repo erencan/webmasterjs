@@ -5,7 +5,9 @@ import { mkdir, readdir, readFile, realpath, rename, rm, writeFile } from "node:
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { UserError } from "./errors.ts";
-import { loadCredentials } from "./keys.ts";
+import { loadCredentials, loadKey } from "./keys.ts";
+import { ManagedTarget } from "./managed.ts";
+import { scriptTag } from "./publish.ts";
 import { FolderTarget, S3Target, type Target } from "./target.ts";
 
 export { UserError };
@@ -17,7 +19,12 @@ export interface ProjectConfig {
   exclude: string[];
   /** Checks that a release was signed by this site. The private half is not in the project. */
   publicKey: string;
-  target: FolderConfig | S3Config;
+  target: FolderConfig | S3Config | ManagedConfig;
+}
+export interface ManagedConfig {
+  type: "managed";
+  api: string;
+  publicUrl: string;
 }
 export interface FolderConfig {
   type: "folder";
@@ -116,9 +123,17 @@ export class Project {
   private constructor(dir: string, config: ProjectConfig) {
     this.dir = dir;
     this.config = config;
-    const { target, siteId } = config;
+    const { target, siteId, origin } = config;
     this.target =
-      target.type === "s3"
+      target.type === "managed"
+        ? new ManagedTarget({
+            api: target.api,
+            siteId,
+            origin,
+            key: () => loadKey(siteId, this.config.publicKey),
+            tag: () => scriptTag(this),
+          })
+        :      target.type === "s3"
         ? new S3Target({ ...target, credentials: () => loadCredentials(siteId) })
         : new FolderTarget(resolve(dir, target.dir));
   }
@@ -143,10 +158,11 @@ export class Project {
     const missing = {
       folder: ["dir", "publicUrl"],
       s3: ["endpoint", "bucket", "region", "publicUrl"],
+      managed: ["api", "publicUrl"],
     }[target?.type as string]?.filter((name) => typeof target[name] !== "string" || !target[name]);
-    if (!missing) throw new UserError(`"target" needs the type "folder" or "s3"`);
+    if (!missing) throw new UserError(`"target" needs the type "folder", "s3" or "managed"`);
     if (missing.length) throw new UserError(`"target" is missing ${missing.join(", ")}`);
-    for (const url of [target.publicUrl, target.endpoint]) {
+    for (const url of [target.publicUrl, target.endpoint, target.api]) {
       if (url !== undefined && !/^https?:\/\/[^/]/.test(url)) throw new UserError(`Not a web address: ${url}`);
     }
     if (target.type === "s3") target.prefix ??= "";

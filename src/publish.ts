@@ -198,12 +198,24 @@ async function publishedAt(project: Project, base: Buffer | null): Promise<numbe
 
 /** Replaces the signing key and signs what is live with the new one. */
 export async function replaceKey(project: Project): Promise<void> {
-  const { raw, manifest } = await readLive(project);
   const old = await signingKey(project).catch(() => null); // may be lost
+  if (!old && project.target.replaceKey) {
+    throw new UserError(
+      "The free CDN only accepts a new key from the holder of the old one. Run init in a new folder, copy your widgets folder there and publish again.",
+    );
+  }
+  const { raw, manifest } = await readLive(project);
   const key = await generateKey(project.config.siteId);
   await saveKey(key);
   try {
-    if (raw && manifest) {
+    if (old && project.target.replaceKey) {
+      let next: Buffer | null = null;
+      if (manifest) {
+        const { publishedAt: before, ...rest } = manifest;
+        next = await sign(rest, key, Math.max(Date.now(), before + 1));
+      }
+      await project.target.replaceKey(old, key.publicKey, raw, next);
+    } else if (raw && manifest) {
       const { publishedAt: before, ...rest } = manifest;
       const next = await sign(rest, key, Math.max(Date.now(), before + 1));
       if (!(await project.target.swap(sitePath(project, "manifest.json"), raw, next))) {
@@ -221,13 +233,16 @@ const readLoader = () => readFile(new URL("../dist/loader.js", import.meta.url))
 
 // The name contains the hash, so a newer loader never breaks a tag that is
 // already on a site: that tag's integrity value matches only its own file.
-const loaderName = (loader: Buffer) =>
+export const loaderName = (loader: Buffer) =>
   `loader-${createHash("sha256").update(loader).digest("hex").slice(0, 12)}.js`;
 
 /** Puts the loader next to the published files and returns the script tag. */
 export async function installLoader(project: Project): Promise<string> {
   const loader = await readLoader();
-  await project.target.write(loaderName(loader), loader);
+  // The free CDN already has every released loader.
+  if (project.config.target.type !== "managed") {
+    await project.target.write(loaderName(loader), loader);
+  }
   return scriptTag(project);
 }
 

@@ -1,0 +1,21 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "webmasterjs-api",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  "routes": [{ "pattern": "api.webmasterjs.com", "custom_domain": true }],
+  "workers_dev": false,
+  "observability": { "enabled": true },
+  // Visitors read this bucket directly at cdn.webmasterjs.com, not through the Worker.
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "webmasterjs-cdn" }],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "webmasterjs",
+      "database_id": "SET_AFTER_CREATE",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Caps that keep the bill bounded when nobody is watching.
+  "vars": { "MAX_SITES": "5000", "MAX_NEW_SITES_PER_DAY": "200" }
+}

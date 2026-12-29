@@ -5,7 +5,7 @@ feature, try it, and publish when you're ready.
 
 > Early development. Not on npm yet. What works today: drafting with Claude Code or by hand, previews
 > on the real site, a local approval panel, signed releases on a static folder or an S3-compatible
-> bucket, switching off and rolling back. Planned: a free managed CDN.
+> bucket, switching off and rolling back. The free CDN is written but not running yet.
 
 ## Try it on the demo shop
 
@@ -62,6 +62,17 @@ export default function mount({ config, signal, waitFor }) {
 
 `paths` in `widget.json` decides where it runs. `*` matches anything, slashes included. In
 single-page apps the widget is removed and mounted again whenever the path changes.
+
+## Use the free CDN (not running yet)
+
+```sh
+webmasterjs init --origin https://example.com
+```
+
+Add the printed tag to your home page, then publish. There is no account: the tag proves the site is
+yours. The CDN cannot change your code, because your loader only runs releases signed by your key. It
+has limits per site, and it can stop. You can move to your own hosting at any time: your widgets and
+their history are files in your project. How it works is in [service/](service/README.md).
 
 ## Host the files yourself
 

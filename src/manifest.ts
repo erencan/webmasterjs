@@ -38,17 +38,21 @@ export const ALGORITHM = { name: "ECDSA", hash: "SHA-256" };
 
 const bytes = (base64: string) => Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
 
+export async function verifyText(text: string, signature: string, publicKey: string): Promise<boolean> {
+  // Browsers only offer Web Crypto on https and localhost.
+  const subtle = typeof crypto === "undefined" ? undefined : crypto.subtle;
+  if (!subtle) throw new Error("Signatures can only be checked on https pages");
+  const key = await subtle.importKey("raw", bytes(publicKey), CURVE, false, ["verify"]);
+  return subtle.verify(ALGORITHM, key, bytes(signature), new TextEncoder().encode(text));
+}
+
 /** Opens a signed manifest. Throws unless `publicKey` signed exactly this text. */
 export async function openManifest(text: string, publicKey: string): Promise<Manifest> {
   const { format, payload, signature } = JSON.parse(text);
   if (format !== FORMAT || typeof payload !== "string" || typeof signature !== "string") {
     throw new Error("Not a signed manifest");
   }
-  // Browsers only offer Web Crypto on https and localhost.
-  const subtle = globalThis.crypto?.subtle;
-  if (!subtle) throw new Error("Signatures can only be checked on https pages");
-  const key = await subtle.importKey("raw", bytes(publicKey), CURVE, false, ["verify"]);
-  if (!(await subtle.verify(ALGORITHM, key, bytes(signature), new TextEncoder().encode(payload)))) {
+  if (!(await verifyText(payload, signature, publicKey))) {
     throw new Error("The manifest signature is not valid");
   }
   const manifest = JSON.parse(payload) as Manifest;

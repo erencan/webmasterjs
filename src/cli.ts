@@ -9,6 +9,7 @@ import { serveMcp } from "./mcp.ts";
 import {
   backupKey, fingerprint, generateKey, loadKey, restoreKey, saveCredentials, saveKey,
 } from "./keys.ts";
+import { MANAGED_API, MANAGED_CDN } from "./managed.ts";
 import { Preview } from "./preview.ts";
 import { DEFAULT_EXCLUDE, Project, toJson, UserError } from "./project.ts";
 import {
@@ -20,7 +21,8 @@ import { Workbench } from "./workbench.ts";
 
 const HELP = `Webmaster.js
 
-  webmasterjs init --origin <site url> --public-url <address of the files> \\
+  webmasterjs init --origin <site url>            Free CDN
+     to host it yourself, add --public-url <address of the files> and
                    --out <folder>
                 or --bucket <name> --endpoint <url> [--region auto] [--prefix <folder>]
   webmasterjs credentials  Store the access key for an S3-compatible bucket
@@ -74,8 +76,11 @@ async function main() {
 
   if (command === "init") {
     const { origin, out, bucket, endpoint, region, prefix, "public-url": publicUrl } = values;
-    if (!origin || !publicUrl || !(out || (bucket && endpoint))) {
-      throw new UserError("init needs --origin, --public-url, and --out or --bucket with --endpoint");
+    const managed = !out && !bucket && !endpoint && !publicUrl;
+    if (!origin || !(managed || (publicUrl && (out || (bucket && endpoint))))) {
+      throw new UserError(
+        "init needs --origin. To host the files yourself, add --public-url, and --out or --bucket with --endpoint",
+      );
     }
     if (!URL.canParse(origin)) throw new UserError(`Not a valid URL: ${origin}`);
     const siteId = randomBytes(6).toString("hex");
@@ -86,12 +91,14 @@ async function main() {
       origin: new URL(origin).origin,
       exclude: DEFAULT_EXCLUDE,
       publicKey: key.publicKey,
-      target: out
-        ? { type: "folder", dir: out, publicUrl }
-        : { type: "s3", endpoint: endpoint!, bucket: bucket!, region, prefix, publicUrl },
+      target: managed
+        ? { type: "managed", api: MANAGED_API, publicUrl: MANAGED_CDN }
+        : out
+          ? { type: "folder", dir: out, publicUrl: publicUrl! }
+          : { type: "s3", endpoint: endpoint!, bucket: bucket!, region, prefix, publicUrl: publicUrl! },
     });
     await saveKey(key);
-    if (!out) {
+    if (bucket) {
       console.log('Next: run "webmasterjs credentials", then "webmasterjs loader" to get your script tag.');
     } else {
       console.log(`Add this tag to your site once:\n\n  ${await installLoader(project)}\n`);
@@ -164,7 +171,7 @@ async function ask(question: string, hidden = false): Promise<string> {
 
 async function credentials(project: Project) {
   if (project.config.target.type !== "s3") {
-    throw new UserError("This site publishes to a folder, which needs no credentials");
+    throw new UserError("This site does not publish to a bucket, so it needs no credentials");
   }
   const accessKeyId = await ask("Access key id: ");
   const secretAccessKey = await ask("Secret access key (not shown): ", true);

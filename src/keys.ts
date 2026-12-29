@@ -5,7 +5,7 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { ALGORITHM, CURVE, FORMAT } from "./manifest.ts";
+import { ALGORITHM, CURVE, FORMAT, verifyText } from "./manifest.ts";
 import { assertId, toJson, UserError } from "./project.ts";
 
 export interface SiteKey {
@@ -84,25 +84,21 @@ export async function restoreKey(source: string, siteId: string, publicKey: stri
     throw new UserError("This key belongs to another site, or was replaced by a newer key");
   }
   // Proves the private half is intact before the backup is relied on.
-  const probe = JSON.parse((await seal("probe", key)).toString());
-  const verifier = await webcrypto.subtle.importKey(
-    "raw", Buffer.from(publicKey, "base64"), CURVE, false, ["verify"],
-  );
-  const valid = await webcrypto.subtle.verify(
-    ALGORITHM, verifier, Buffer.from(probe.signature, "base64"), Buffer.from("probe"),
-  );
-  if (!valid) throw new UserError("This backup is damaged");
+  if (!(await verifyText("probe", await signText("probe", key), publicKey))) throw new UserError("This backup is damaged");
   await saveKey(key);
 }
 
-/** Wraps text in the signed envelope the loader accepts. */
-export async function seal(payload: string, key: Pick<SiteKey, "privateKey">): Promise<Buffer> {
+export async function signText(text: string, key: Pick<SiteKey, "privateKey">): Promise<string> {
   const signer = await webcrypto.subtle.importKey(
     "pkcs8", Buffer.from(key.privateKey, "base64"), CURVE, false, ["sign"],
   );
-  const signature = await webcrypto.subtle.sign(ALGORITHM, signer, Buffer.from(payload));
-  return toJson({ format: FORMAT, payload, signature: Buffer.from(signature).toString("base64") });
+  const signature = await webcrypto.subtle.sign(ALGORITHM, signer, Buffer.from(text));
+  return Buffer.from(signature).toString("base64");
 }
+
+/** Wraps text in the signed envelope the loader accepts. */
+export const seal = async (payload: string, key: Pick<SiteKey, "privateKey">): Promise<Buffer> =>
+  toJson({ format: FORMAT, payload, signature: await signText(payload, key) });
 
 export const fingerprint = (publicKey: string) =>
   createHash("sha256").update(publicKey).digest("hex").slice(0, 16);

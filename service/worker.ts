@@ -2,13 +2,15 @@
 // is by having its script tag, with its public key, on its own home page. From
 // then on only that key can write to the site's folder.
 import { openManifest, verifyText, type Manifest } from "../src/manifest.ts";
-import { signedText } from "../src/upload.ts";
+import { isEmail, signedText, type Message, type ServiceStatus } from "../src/upload.ts";
 
 interface Env {
   FILES: R2Bucket;
   DB: D1Database;
   MAX_SITES: string;
   MAX_NEW_SITES_PER_DAY: string;
+  /** Where a site near its limits is sent. Empty until there is somewhere to go. */
+  UPGRADE_URL: string;
 }
 interface Site {
   id: string;
@@ -76,6 +78,12 @@ async function route(request: Request, env: Env): Promise<Response> {
   await authenticate(request, pathname, body, site.public_key);
   if (site.blocked) throw new Refusal(403, "blocked", "This site was blocked for breaking the rules of the free CDN");
 
+  if (request.method === "GET" && path === "status") return status(env, id);
+  if (path === "contact" && request.method === "PUT") return putContact(env, id, body);
+  if (path === "contact" && request.method === "DELETE") {
+    await env.DB.prepare("DELETE FROM contacts WHERE site_id = ?").bind(id).run();
+    return json({ ok: true });
+  }
   if (request.method === "GET") return read(env, id, path);
   if (request.method === "PUT" && path === "manifest.json") {
     return putManifest(env, site, site.public_key, request, body);
@@ -204,6 +212,63 @@ async function hasTag(origin: string, id: string, publicKey: string): Promise<bo
     return found;
   }
   return false;
+}
+
+async function status(env: Env, id: string): Promise<Response> {
+  const [sites, notes, contacts] = await env.DB.batch<Record<string, any>>([
+    env.DB.prepare("SELECT bytes, day, writes FROM sites WHERE id = ?").bind(id),
+    env.DB.prepare(
+      "SELECT id, text, url FROM messages WHERE expires_at IS NULL OR expires_at > ? ORDER BY id DESC LIMIT 3",
+    ).bind(Date.now()),
+    env.DB.prepare("SELECT email, news_at FROM contacts WHERE site_id = ?").bind(id),
+  ]);
+  const { bytes, day, writes } = sites!.results[0]!;
+  const usage = {
+    bytes,
+    maxBytes: MAX_SITE_BYTES,
+    writes: day === Math.floor(Date.now() / DAY) ? writes : 0,
+    maxWrites: MAX_WRITES_PER_DAY,
+  };
+  const messages: Message[] = notes!.results.map((m) => ({ id: `m${m.id}`, text: m.text, url: m.url }));
+  const near = (used: number, max: number) => used >= max * 0.8;
+  if (near(usage.bytes, usage.maxBytes) || near(usage.writes, usage.maxWrites)) {
+    const megabytes = (n: number) => (n / 1024 / 1024).toFixed(1);
+    messages.unshift({
+      id: "quota",
+      text: `You have used ${megabytes(usage.bytes)} of ${megabytes(usage.maxBytes)} MB and ${usage.writes} of ${usage.maxWrites} uploads today. Your live widgets are not affected.`,
+      url: env.UPGRADE_URL || null,
+    });
+  }
+  const contact = contacts!.results[0];
+  return json({
+    usage,
+    messages,
+    contact: contact ? { email: contact.email, news: contact.news_at !== null } : null,
+  } satisfies ServiceStatus);
+}
+
+async function putContact(env: Env, id: string, body: ArrayBuffer): Promise<Response> {
+  let wanted: { email?: unknown; news?: unknown };
+  try {
+    wanted = Object(JSON.parse(new TextDecoder().decode(body)));
+  } catch {
+    throw new Refusal(400, "invalid", "Expected JSON");
+  }
+  const { email, news } = wanted;
+  if (typeof email !== "string" || !isEmail(email)) {
+    throw new Refusal(400, "invalid", "This is not an email address");
+  }
+  const now = Date.now();
+  // A new address, or taking the consent back, clears the date of consent.
+  await env.DB.prepare(
+    `INSERT INTO contacts (site_id, email, news_at, updated_at) VALUES (?1, ?2, ?3, ?4)
+     ON CONFLICT (site_id) DO UPDATE SET
+       news_at = CASE WHEN ?3 IS NOT NULL AND email = ?2 AND news_at IS NOT NULL THEN news_at ELSE ?3 END,
+       email = ?2, updated_at = ?4`,
+  )
+    .bind(id, email, news === true ? now : null, now)
+    .run();
+  return json({ ok: true });
 }
 
 async function read(env: Env, id: string, path: string): Promise<Response> {

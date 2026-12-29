@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { isDeepStrictEqual } from "node:util";
-import { generateKey, loadKey, saveKey, seal, type SiteKey } from "./keys.ts";
+import { generateKey, loadKey, saveKey, seal, sendPendingContact, type SiteKey } from "./keys.ts";
 import { openManifest, SCHEMA_VERSION, siteBase, type Manifest, type ManifestWidget } from "./manifest.ts";
 import {
   integrity, toJson, UserError,
@@ -183,6 +183,9 @@ export async function applyPlan(project: Project, plan: Plan, approvedDigest: st
     );
   }
   await project.target.write(sitePath(project, `releases/${plan.manifest.release}.json`), next);
+  const { service } = project.target;
+  // The change is live already, so a problem here waits for the next publish.
+  if (service) await sendPendingContact(project.config.siteId, service.setContact).catch(() => {});
 }
 
 const signingKey = ({ config }: Project) => loadKey(config.siteId, config.publicKey);

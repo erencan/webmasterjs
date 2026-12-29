@@ -30,6 +30,24 @@ Two optional rules in the dashboard keep costs down:
 Per site: 5 MB, 512 KB per file, 200 uploads a day, 40 widgets. Limits are in `worker.ts`. For the
 whole service: `MAX_SITES` and `MAX_NEW_SITES_PER_DAY` in `wrangler.jsonc`.
 
+## Talk to site owners
+
+Messages appear in the panel and the CLI of every site on the free CDN, never to an AI tool. Sites
+that host their own files do not contact this service and see nothing. Links only work when they go to
+`webmasterjs.com` or this repository.
+
+```sh
+npx wrangler d1 execute webmasterjs --remote --command \
+  "INSERT INTO messages (text, url) VALUES ('Text', 'https://webmasterjs.com/plans')"
+```
+
+Sites that used 80% of a limit see a message on their own. Set `UPGRADE_URL` in `wrangler.jsonc` to
+add a link to it.
+
+Owners can leave an address. `contacts.news_at` is empty unless they agreed to product news. Everyone
+else may only get notices about limits and security. Nothing here sends email, and addresses are not
+verified: confirm an address before sending news to it.
+
 ## Take a site down
 
 ```sh
@@ -38,3 +56,5 @@ npx wrangler r2 object delete webmasterjs-cdn/sites/SITE_ID/manifest.json --remo
 ```
 
 The first command stops new uploads. The second stops every widget on the site.
+
+To delete an address on request: `DELETE FROM contacts WHERE email = '...'`.

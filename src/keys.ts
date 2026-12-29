@@ -2,11 +2,12 @@
 // config folder: never in the project, never on the CDN, never sent to an AI.
 import { createHash, webcrypto } from "node:crypto";
 import { existsSync } from "node:fs";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { ALGORITHM, CURVE, FORMAT, verifyText } from "./manifest.ts";
 import { assertId, toJson, UserError } from "./project.ts";
+import type { Contact } from "./upload.ts";
 
 export interface SiteKey {
   siteId: string;
@@ -99,6 +100,20 @@ export async function signText(text: string, key: Pick<SiteKey, "privateKey">): 
 /** Wraps text in the signed envelope the loader accepts. */
 export const seal = async (payload: string, key: Pick<SiteKey, "privateKey">): Promise<Buffer> =>
   toJson({ format: FORMAT, payload, signature: await signText(payload, key) });
+
+/** An address given at setup waits here until the site is registered. */
+const contactFile = (siteId: string) => join(configDir(), "contacts", `${assertId(siteId, "Site id")}.json`);
+
+export const savePendingContact = (siteId: string, contact: Contact) => writeSecret(contactFile(siteId), contact);
+
+export const clearPendingContact = (siteId: string) => rm(contactFile(siteId), { force: true });
+
+export async function sendPendingContact(siteId: string, send: (contact: Contact) => Promise<void>) {
+  const file = contactFile(siteId);
+  if (!existsSync(file)) return;
+  await send(JSON.parse(await readFile(file, "utf8")));
+  await rm(file, { force: true });
+}
 
 export const fingerprint = (publicKey: string) =>
   createHash("sha256").update(publicKey).digest("hex").slice(0, 16);

@@ -7,7 +7,7 @@ import { Writable } from "node:stream";
 import { parseArgs } from "node:util";
 import { serveMcp } from "./mcp.ts";
 import {
-  backupKey, fingerprint, generateKey, loadKey, restoreKey, saveCredentials, saveKey,
+  backupKey, fingerprint, generateKey, loadKey, restoreKey, saveCredentials, saveKey, clearPendingContact, savePendingContact,
 } from "./keys.ts";
 import { MANAGED_API, MANAGED_CDN } from "./managed.ts";
 import { Preview } from "./preview.ts";
@@ -17,6 +17,7 @@ import {
   type Plan,
 } from "./publish.ts";
 import { openInBrowser, startStudio } from "./studio/server.ts";
+import { isEmail, type Contact } from "./upload.ts";
 import { Workbench } from "./workbench.ts";
 
 const HELP = `Webmaster.js
@@ -25,6 +26,7 @@ const HELP = `Webmaster.js
      to host it yourself, add --public-url <address of the files> and
                    --out <folder>
                 or --bucket <name> --endpoint <url> [--region auto] [--prefix <folder>]
+  webmasterjs email        Set or remove your address for notices (free CDN)
   webmasterjs credentials  Store the access key for an S3-compatible bucket
   webmasterjs key backup <file> | key restore <file> | key new
   webmasterjs new <widget>
@@ -98,6 +100,10 @@ async function main() {
           : { type: "s3", endpoint: endpoint!, bucket: bucket!, region, prefix, publicUrl: publicUrl! },
     });
     await saveKey(key);
+    if (managed && process.stdin.isTTY && process.stdout.isTTY) {
+      const contact = await askContact();
+      if (contact) await savePendingContact(siteId, contact);
+    }
     if (bucket) {
       console.log('Next: run "webmasterjs credentials", then "webmasterjs loader" to get your script tag.');
     } else {
@@ -128,6 +134,15 @@ async function main() {
         throw new UserError("--version must be a positive number");
       }
       return confirmAndApply(project, await planRollback(project, widget(), version));
+    }
+    case "email": {
+      const { service } = project.target;
+      if (!service) throw new UserError("Only sites on the free CDN have a contact address");
+      const contact = await askContact();
+      if (await service.status()) await service.setContact(contact);
+      else if (contact) await savePendingContact(project.config.siteId, contact);
+      else await clearPendingContact(project.config.siteId);
+      return console.log(contact ? "Saved." : "No address is stored.");
     }
     case "credentials":
       return credentials(project);
@@ -167,6 +182,26 @@ async function ask(question: string, hidden = false): Promise<string> {
   prompt.close();
   if (hidden) process.stdout.write("\n");
   return answer.trim();
+}
+
+async function askContact(): Promise<Contact | null> {
+  console.log("Email for notices about limits and security problems of this site. Optional.");
+  console.log("It is stored by webmasterjs.com until you remove it with \"webmasterjs email\".");
+  let email = await ask("Email (Enter for none): ");
+  while (email && !isEmail(email)) email = await ask("That is not an email address. Try again (Enter for none): ");
+  if (!email) return null;
+  const news = await ask("Also send news about Webmaster.js, including paid plans? Type yes, or Enter for no: ");
+  return { email, news: news.toLowerCase() === "yes" };
+}
+
+/** For a person at a terminal. An AI reading this output gets nothing from outside. */
+async function showMessages(project: Project) {
+  if (!process.stdout.isTTY) return;
+  const status = await project.target.service?.status().catch(() => null);
+  for (const { text, url } of status?.messages ?? []) {
+    // No control characters: they could redraw the terminal.
+    console.log(`\n${`${text} ${url ?? ""}`.replace(/[\u0000-\u001f\u007f-\u009f]/g, " ").trim()}`);
+  }
 }
 
 async function credentials(project: Project) {
@@ -259,6 +294,7 @@ async function status(project: Project) {
     const state = !current ? "-" : `v${current.version}${current.enabled ? "" : " (off)"}`;
     console.log(`  ${id}  live: ${state}  draft: ${draft}`);
   }
+  await showMessages(project);
 }
 
 function describe(project: Project, plan: Plan) {
@@ -285,6 +321,7 @@ async function confirmAndApply(project: Project, plan: Plan) {
   if ((await ask("Make this live? Type yes to approve: ")).toLowerCase() !== "yes") return console.log("Cancelled. Nothing was published.");
   await applyPlan(project, plan, plan.digest);
   console.log(`Live as release ${plan.manifest.release}. Open tabs update on their next page load.`);
+  await showMessages(project);
 }
 
 main().catch((error) => {

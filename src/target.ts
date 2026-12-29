@@ -3,6 +3,7 @@ import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { UserError } from "./errors.ts";
 import type { SiteKey } from "./keys.ts";
+import type { Contact, ServiceStatus } from "./upload.ts";
 
 /** Where published files go. */
 export interface Target {
@@ -11,6 +12,11 @@ export interface Target {
   /** Replaces a file only if it still holds `expected` (null: must not exist). */
   swap(path: string, expected: Buffer | null, next: Buffer): Promise<boolean>;
   /** For targets that check signatures themselves. */
+  /** Only for the free CDN. Null until the site is registered there. */
+  service?: {
+    status(): Promise<ServiceStatus | null>;
+    setContact(contact: Contact | null): Promise<void>;
+  };
   replaceKey?(old: SiteKey, publicKey: string, live: Buffer | null, next: Buffer | null): Promise<void>;
 }
 

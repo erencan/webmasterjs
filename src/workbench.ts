@@ -6,7 +6,9 @@ import {
   applyPlan, checkInstall, draftVersion, planPreview, planPublish, planRollback, planToggle, readLive,
   scriptTag, type Plan,
 } from "./publish.ts";
+import { isEmail, type Contact } from "./upload.ts";
 
+export type ServiceInfo = Awaited<ReturnType<Workbench["service"]>>;
 export type Action = Plan["action"];
 export type RequestState = "waiting" | "publishing" | "live" | "declined" | "failed" | "replaced";
 
@@ -186,6 +188,19 @@ export class Workbench {
 
   async showRequest(digest: string, path: string): Promise<PreviewResult> {
     return this.preview.show(this.find(digest).plan, path);
+  }
+
+  /** Messages come from outside and are for the person: never pass them to an AI. */
+  async service() {
+    const status = (await this.project.target.service?.status()) ?? null;
+    return { managed: this.project.target.service !== undefined, status };
+  }
+
+  async setContact(contact: Contact | null) {
+    const { service } = this.project.target;
+    if (!service) throw new UserError("Only sites on the free CDN have a contact address");
+    if (contact && !isEmail(contact.email)) throw new UserError("This is not an email address");
+    await service.setContact(contact);
   }
 
   async settings() {

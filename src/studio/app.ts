@@ -1,9 +1,12 @@
 import type { Check } from "../publish.ts";
-import type { Overview, Review, WidgetDetail, WidgetSummary } from "../workbench.ts";
+import type { ServiceStatus } from "../upload.ts";
+import type { Overview, Review, ServiceInfo, WidgetDetail, WidgetSummary } from "../workbench.ts";
 import { diffLines } from "./diff.ts";
 
 type Child = Node | string | null | undefined | false;
-type Settings = { tag: string; checks: Check[]; mcpCommand: string };
+type Settings = { tag: string; checks: Check[]; mcpCommand: string; service: ServiceInfo | null };
+
+let service: ServiceInfo | null = null;
 
 const top = document.querySelector<HTMLElement>("#top")!;
 const view = document.querySelector<HTMLElement>("#view")!;
@@ -94,6 +97,7 @@ function home(data: Overview) {
     h("h1", {},
       live ? `Visitors see ${things(live)}` : "Visitors see no widgets yet",
       drafts ? `, ${drafts === 1 ? "1 draft is" : `${drafts} drafts are`} waiting for you` : ""),
+    ...messages(service?.status),
     ...data.waiting.map((request) =>
       h("p", {}, h("a", { href: `#/review/${request.digest}` },
         `${request.widgetId} is waiting for your approval (${VERB[request.action].toLowerCase()})`))),
@@ -111,6 +115,43 @@ function home(data: Overview) {
                 : h("a", { class: "button", href: `#/widget/${w.id}` }, "Open")))))
       : h("p", { class: "quiet" },
           "Ask your AI for a first one, for example: “Add a thin reading progress bar to blog posts.” Its draft appears here."),
+  ];
+}
+
+const dismissedKey = (id: string) => `dismissed:${id}`;
+/** Messages from the free CDN: limits, security notices, news about the service. */
+const messages = (status: ServiceStatus | null | undefined) =>
+  (status?.messages ?? [])
+    .filter((m) => !localStorage.getItem(dismissedKey(m.id)))
+    .map((m) =>
+      h("div", { class: "message panel" },
+        h("p", {}, m.text, " ", m.url && h("a", { href: m.url, target: "_blank", rel: "noreferrer" }, "Learn more")),
+        m.id !== "quota" && button("Dismiss", async () => {
+          localStorage.setItem(dismissedKey(m.id), "1");
+          await render(true);
+        })));
+
+function contactForm({ contact }: ServiceStatus) {
+  const email = h("input", { type: "email", autocomplete: "email", value: contact?.email ?? "", placeholder: "you@example.com" }) as HTMLInputElement;
+  const news = h("input", { type: "checkbox", checked: contact?.news ?? false }) as HTMLInputElement;
+  const save = button("Save", async () => {
+    if (!email.value.trim()) throw new Error("Type an address, or use Remove");
+    await api("contact", { email: email.value, news: news.checked });
+    say("Saved.");
+    await render(true);
+  });
+  return [
+    h("h2", {}, "Get notices by email"),
+    h("p", { class: "quiet" }, "Optional. Used for limits and security problems of this site, nothing else, unless you tick the box. Stored by webmasterjs.com until you remove it."),
+    h("form", { onsubmit: (event: Event) => (event.preventDefault(), save.click()) },
+      h("label", {}, "Email address", email),
+      save,
+      contact && button("Remove", async () => {
+        await api("contact", { email: "" });
+        say("Removed.");
+        await render(true);
+      }),
+      h("label", { class: "check" }, news, "Also send me news about Webmaster.js, including paid plans")),
   ];
 }
 
@@ -242,6 +283,7 @@ function settings(data: Settings) {
     h("h2", {}, "What visitors can reach"),
     h("ul", { class: "checks panel" }, ...data.checks.map((check) =>
       h("li", {}, h("strong", {}, `${check.ok ? "✓" : "✗"} ${check.name}`), h("span", { class: check.ok ? "quiet" : "bad" }, check.detail)))),
+    ...(data.service?.status ? contactForm(data.service.status) : []),
     h("h2", {}, "Connect Claude Code"),
     h("p", { class: "quiet" }, "Run this once in your terminal, then ask Claude for a change to your site."),
     copyRow(data.mcpCommand),
@@ -258,7 +300,13 @@ async function render(force = false) {
   try {
     if (page === "widget") nodes = widget((data = await api<WidgetDetail>(`widget/${key}`)) as WidgetDetail);
     else if (page === "review") nodes = reviewPage((data = await api<Review>(`review/${key}`)) as Review);
-    else if (page === "settings") nodes = settings((data = await api<Settings>("settings")) as Settings);
+    else if (page === "settings") {
+      const [setup, current] = await Promise.all([
+        api<Omit<Settings, "service">>("settings"),
+        api<ServiceInfo>("service").catch(() => null),
+      ]);
+      nodes = settings((data = { ...setup, service: current }) as Settings);
+    }
     else {
       const overview = await api<Overview>("overview");
       data = overview;
@@ -278,11 +326,19 @@ async function render(force = false) {
     top.replaceChildren(h("strong", {}, "Webmaster.js"), h("span", { class: "site" }), h("a", { href: "#/" }, "Widgets"), h("a", { href: "#/settings" }, "Setup"));
   }
   // Redraw only when something changed, so typing and open files survive.
-  const next = location.hash + JSON.stringify(data);
+  const next = location.hash + JSON.stringify([data, service?.status?.messages]);
   if (!force && next === shown) return;
   shown = next;
   view.replaceChildren(...nodes.filter((n): n is Node | string => Boolean(n)));
 }
+
+// Rarely, and quietly: the panel works the same without the service.
+const refreshService = async () => {
+  service = await api<ServiceInfo>("service").catch(() => service);
+  if (!location.hash.startsWith("#/settings")) void render();
+};
+void refreshService();
+setInterval(refreshService, 10 * 60_000);
 
 addEventListener("hashchange", () => {
   void render(true).then(() => {

@@ -74,6 +74,9 @@ yours. The CDN cannot change your code, because your loader only runs releases s
 has limits per site, and it can stop. You can move to your own hosting at any time: your widgets and
 their history are files in your project. How it works is in [service/](service/README.md).
 
+The panel and the CLI show messages from the free CDN, for example when you are near a limit. You can
+leave an email address for such notices. That is optional: [what is stored](PRIVACY.md).
+
 ## Host the files yourself
 
 Any S3-compatible service with conditional writes works, such as Amazon S3 or Cloudflare R2. The

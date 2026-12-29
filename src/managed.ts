@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { UserError } from "./errors.ts";
 import { signText, type SiteKey } from "./keys.ts";
 import type { Target } from "./target.ts";
-import { signedText } from "./upload.ts";
+import { signedText, type Contact, type ServiceStatus } from "./upload.ts";
 
 export const MANAGED_API = "https://api.webmasterjs.com";
 export const MANAGED_CDN = "https://cdn.webmasterjs.com/";
@@ -97,6 +97,31 @@ export class ManagedTarget implements Target {
     if (result.code === "changed") return false;
     throw new UserError((result as { error: string }).error);
   }
+
+  service = {
+    status: async (): Promise<ServiceStatus | null> => {
+      const result = await this.send("GET", `sites/${this.options.siteId}/status`);
+      if (result.data) {
+        const status = JSON.parse(result.data.toString()) as ServiceStatus;
+        // Shown as a link, so only ever to the project's own pages.
+        for (const message of status.messages) {
+          if (!/^https:\/\/(webmasterjs\.com|github\.com\/erencan\/webmasterjs)(\/|$)/.test(message.url ?? "")) {
+            message.url = null;
+          }
+        }
+        return status;
+      }
+      if (result.code === "unknown_site") return null;
+      throw new UserError((result as { error: string }).error);
+    },
+    setContact: async (contact: Contact | null): Promise<void> => {
+      const path = `sites/${this.options.siteId}/contact`;
+      const result = contact
+        ? await this.send("PUT", path, Buffer.from(JSON.stringify(contact)))
+        : await this.send("DELETE", path);
+      if (!result.data) throw new UserError((result as { error: string }).error);
+    },
+  };
 
   async replaceKey(old: SiteKey, publicKey: string, live: Buffer | null, next: Buffer | null) {
     const { siteId } = this.options;

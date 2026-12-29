@@ -52,6 +52,7 @@ export async function startStudio(
     const [, , kind, key] = path.split("/");
     if (method === "GET") {
       if (kind === "overview") return bench.overview();
+      if (kind === "service") return bench.service();
       if (kind === "settings") return { ...(await bench.settings()), mcpCommand };
       if (kind === "widget" && key) return bench.widget(decodeURIComponent(key));
       if (kind === "review" && key) return bench.review(key);
@@ -66,6 +67,11 @@ export async function startStudio(
       }
       if (kind === "approve") return (await bench.approve(text("digest")), {});
       if (kind === "decline") return (bench.decline(text("digest")), {});
+      if (kind === "contact") {
+        const email = text("email").trim();
+        await bench.setContact(email ? { email, news: body.news === true } : null);
+        return {};
+      }
       if (kind === "preview") {
         const result =
           typeof body.digest === "string"

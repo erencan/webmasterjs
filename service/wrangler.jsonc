@@ -17,5 +17,5 @@
     }
   ],
   // Caps that keep the bill bounded when nobody is watching.
-  "vars": { "MAX_SITES": "5000", "MAX_NEW_SITES_PER_DAY": "200" }
+  "vars": { "MAX_SITES": "5000", "MAX_NEW_SITES_PER_DAY": "200", "UPGRADE_URL": "" }
 }

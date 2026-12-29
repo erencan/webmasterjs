@@ -1,14 +1,17 @@
 // The free CDN's Worker, running locally in Cloudflare's own runtime.
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, afterEach, before, beforeEach, test } from "node:test";
 import { build } from "esbuild";
+import { chromium } from "playwright";
 import { convertV4MiniflareOptions, Miniflare, Response } from "miniflare";
-import { generateKey, saveKey, signText, type SiteKey } from "../src/keys.ts";
+import { generateKey, saveKey, savePendingContact, signText, type SiteKey } from "../src/keys.ts";
 import { ManagedTarget } from "../src/managed.ts";
 import { Project } from "../src/project.ts";
+import { startStudio } from "../src/studio/server.ts";
+import { Workbench } from "../src/workbench.ts";
 import {
   applyPlan, planPublish, planRollback, planToggle, readLive, replaceKey, scriptTag, sign,
 } from "../src/publish.ts";
@@ -46,9 +49,11 @@ async function start(bindings: Record<string, string> = {}) {
   }));
   api = (await flare.ready).origin;
   const db = await flare.getD1Database("DB");
-  const schema = await readFile("service/migrations/0001_sites.sql", "utf8");
-  for (const statement of schema.replace(/--.*$/gm, "").split(";")) {
-    if (statement.trim()) await db.prepare(statement).run();
+  for (const file of (await readdir("service/migrations")).sort()) {
+    const schema = await readFile(join("service/migrations", file), "utf8");
+    for (const statement of schema.replace(/--.*$/gm, "").split(";")) {
+      if (statement.trim()) await db.prepare(statement).run();
+    }
   }
 }
 afterEach(async () => {
@@ -235,4 +240,85 @@ test("the key can be replaced, and the old one stops working", async () => {
   await publish(project);
   await rm(join(root, "home"), { recursive: true });
   await assert.rejects(replaceKey(project), /holder of the old one/);
+});
+
+test("the owner sees limits and messages, and nobody else's address", async () => {
+  const { project, install } = await newSite("shop");
+  await install();
+  const service = project.target.service!;
+  assert.equal(await service.status(), null, "not registered yet");
+  await savePendingContact("shop", { email: "me@shop.example", news: false });
+  await publish(project);
+
+  const db = await flare.getD1Database("DB");
+  const first = await service.status();
+  assert.deepEqual(first?.messages, []);
+  assert.deepEqual(first?.contact, { email: "me@shop.example", news: false }, "the setup address was sent");
+
+  await db.prepare("INSERT INTO messages (text, url, expires_at) VALUES ('Old', NULL, 1), ('Hello', 'https://webmasterjs.com/plans', NULL), ('Odd', 'javascript:alert(1)', NULL)").run();
+  await db.prepare("UPDATE sites SET bytes = 4500000").run();
+  const { messages } = (await service.status())!;
+  assert.deepEqual(messages.map((m) => [m.text.split(" ")[0], m.url]), [
+    ["You", null], ["Odd", null], ["Hello", "https://webmasterjs.com/plans"],
+  ]);
+
+  const other = await newSite("other");
+  await other.install();
+  await publish(other.project);
+  assert.equal((await other.project.target.service!.status())?.contact, null);
+  await assert.rejects(targetFor("shop", "https://shop.example", other.key).service.status(), /not signed/);
+});
+
+test("news needs its own consent, and an address can be removed", async () => {
+  const { project, install } = await newSite("shop");
+  await install();
+  await publish(project);
+  const service = project.target.service!;
+  const db = await flare.getD1Database("DB");
+  const row = () => db.prepare("SELECT email, news_at FROM contacts").first<{ email: string; news_at: number | null }>();
+  await assert.rejects(service.setContact({ email: "nope", news: true }), /not an email/);
+  await service.setContact({ email: "a@b.example", news: false });
+  assert.equal((await row())?.news_at, null);
+  await service.setContact({ email: "a@b.example", news: true });
+  const agreed = (await row())!.news_at!;
+  assert.ok(agreed > 0);
+  await service.setContact({ email: "a@b.example", news: true });
+  assert.equal((await row())?.news_at, agreed, "the date of consent stays");
+  await service.setContact({ email: "a@b.example", news: false });
+  assert.equal((await row())?.news_at, null);
+  await service.setContact(null);
+  assert.equal(await row(), null);
+});
+
+test("the panel shows messages and takes the address", async () => {
+  const { project, install } = await newSite("shop");
+  await install();
+  await publish(project);
+  const db = await flare.getD1Database("DB");
+  await db.prepare("INSERT INTO messages (text) VALUES ('<b>Maintenance</b> on Friday')").run();
+  const studio = await startStudio(new Workbench(project), { mcpCommand: "x" });
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.goto(studio.link());
+    await page.getByText("<b>Maintenance</b> on Friday").waitFor();
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/message.png` });
+    await page.getByRole("button", { name: "Dismiss" }).click();
+    await page.getByText("Maintenance").waitFor({ state: "detached" });
+
+    await page.getByRole("link", { name: "Setup" }).click();
+    const news = page.getByLabel("Also send me news");
+    assert.equal(await news.isChecked(), false, "never ticked in advance");
+    await page.getByLabel("Email address").fill("me@shop.example");
+    await page.getByRole("button", { name: "Save" }).click();
+    await page.getByRole("button", { name: "Remove" }).waitFor();
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/email.png`, fullPage: true });
+    assert.deepEqual((await project.target.service!.status())?.contact, { email: "me@shop.example", news: false });
+    await page.getByRole("button", { name: "Remove" }).click();
+    await page.getByRole("button", { name: "Remove" }).waitFor({ state: "detached" });
+    assert.equal((await project.target.service!.status())?.contact, null);
+  } finally {
+    await browser.close();
+    studio.close();
+  }
 });

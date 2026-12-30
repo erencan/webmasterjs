@@ -316,7 +316,7 @@ export async function checkInstall(project: Project): Promise<Check[]> {
     },
     {
       name: "Published release",
-      ok: manifest !== null && seen === manifest.release,
+      ok: manifest === null || seen === manifest.release,
       detail: !manifest
         ? "Nothing published yet"
         : seen === manifest.release

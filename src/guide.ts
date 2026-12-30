@@ -70,7 +70,8 @@ Run it from the folder of the website's code if you have it, otherwise from a ne
    publish <name> --dir webmaster
    This opens the approval page in the person's browser and waits for their click, 10 minutes at most.
    Tell them before you run it. Allow a long timeout, or run it in the background. It ends with the
-   result. If they decline, ask what to change.
+   result. If they decline, ask what to change. If the folder is in Git, commit webmaster/ after a
+   publish, versions included: rolling back needs them. The signing key is never in that folder.
 
 Later: status, disable <name>, enable <name> and rollback <name> work the same way, with approval.
 After the first publish, tell the person once that they should back up their signing key, by running

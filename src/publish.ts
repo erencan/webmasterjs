@@ -252,6 +252,12 @@ export async function installLoader(project: Project): Promise<string> {
 const loaderUrl = ({ config }: Project, loader: Buffer) =>
   new URL(`../../${loaderName(loader)}`, siteBase(config.target.publicUrl, config.siteId)).href;
 
+/** The bundled loader and the address where the script tag expects it. */
+export async function bundledLoader(project: Project) {
+  const body = await readLoader();
+  return { url: loaderUrl(project, body), body };
+}
+
 export async function scriptTag(project: Project): Promise<string> {
   const loader = await readLoader();
   const { siteId, publicKey } = project.config;

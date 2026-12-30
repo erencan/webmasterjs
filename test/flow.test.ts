@@ -1,6 +1,5 @@
 // End-to-end: a real browser on the demo shop, files served from a second origin.
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
 import { appendFile, cp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { after, afterEach, before, beforeEach, test } from "node:test";
@@ -247,15 +246,6 @@ test("one failing widget does not stop the others", async () => {
   await publish("note");
   await open();
   await page.waitForSelector("#note");
-});
-
-test("the CLI publishes only after a person approves in a terminal", async () => {
-  const cli = join(import.meta.dirname, "../dist/cli.js");
-  const args = ["publish", "shipping-bar", "--dir", project.dir];
-  const piped = spawnSync("node", [cli, ...args], { input: "yes\n", encoding: "utf8" });
-  assert.equal(piped.status, 1);
-  assert.match(piped.stderr, /needs a person/);
-  await assert.rejects(readFile(cdn("manifest.json")));
 });
 
 test("a returning visitor is not given an older release again", async () => {

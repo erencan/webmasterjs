@@ -147,4 +147,12 @@ npm test
 
 ## License
 
-[MIT](LICENSE)
+The code is under the [MIT license](LICENSE).
+
+The Webmaster.js logo and the robot mascot are not. They appear only on the website, in `site/`,
+including the pictures `robot.webp`, `robot2.webp`, `ball.webp`, `ball2.webp` and `share.jpg` in
+`site/img/`. All rights to them are reserved. You may show them unchanged to refer to this project,
+and keep them in a copy of this repository that you use to work on it. If you publish your own
+version of the website, replace them.
+
+Logos of other products, such as GitHub and Claude, belong to their owners.

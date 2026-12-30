@@ -25,6 +25,10 @@ Two optional rules in the dashboard keep costs down:
 - **Rate limiting rule** for `api.webmasterjs.com`: for example 60 requests per 10 seconds per
   address.
 
+## The website
+
+`site/` is the page at webmasterjs.com. It has no build step. `npm run deploy:site` uploads it.
+
 ## Limits
 
 Per site: 5 MB, 512 KB per file, 200 uploads a day, 40 widgets. Limits are in `worker.ts`. For the

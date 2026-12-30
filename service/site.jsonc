@@ -1,0 +1,12 @@
+// The website at webmasterjs.com: static files only, no code.
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "webmasterjs-site",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "../site" },
+  "routes": [
+    { "pattern": "webmasterjs.com", "custom_domain": true },
+    { "pattern": "www.webmasterjs.com", "custom_domain": true }
+  ],
+  "workers_dev": false
+}

@@ -20,6 +20,7 @@
     "typecheck": "tsc && tsc -p service",
     "test": "npm run build && node --test --test-concurrency=1 \"test/*.test.ts\"",
     "deploy": "npm run build && node service/deploy.ts",
+    "deploy:site": "wrangler deploy --config service/site.jsonc",
     "example": "node examples/store/server.mjs"
   },
   "dependencies": {

@@ -80,6 +80,8 @@ single-page apps the widget is removed and mounted again whenever the path chang
 
 ## Use the free CDN (not running yet)
 
+The [terms of use](https://webmasterjs.com/terms) apply. Abuse can be [reported here](https://webmasterjs.com/report).
+
 ```sh
 webmasterjs init --origin https://example.com
 ```
@@ -90,7 +92,7 @@ has limits per site, and it can stop. You can move to your own hosting at any ti
 their history are files in your project. How it works is in [service/](service/README.md).
 
 The panel and the CLI show messages from the free CDN, for example when you are near a limit. You can
-leave an email address for such notices. That is optional: [what is stored](PRIVACY.md).
+leave an email address for such notices. That is optional: [what is stored](https://webmasterjs.com/privacy).
 
 ## Host the files yourself
 

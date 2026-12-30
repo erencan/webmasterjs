@@ -165,10 +165,14 @@ Everything also works without an AI. Edit the files in `examples/store/webmaster
 
 The code is under the [MIT license](LICENSE).
 
-The Webmaster.js logo and the robot mascot are not. They appear only on the website, in `site/`,
-including the pictures `robot.webp`, `robot2.webp`, `ball.webp`, `ball2.webp` and `share.jpg` in
+The Webmaster.js logo and the robot mascot are not. The logo appears on the website, in `site/`, and
+in the local panel, in `src/studio/` and the npm package. The robot appears only on the website,
+including in the pictures `robot.webp`, `robot2.webp`, `ball.webp`, `ball2.webp` and `share.jpg` in
 `site/img/`. All rights to them are reserved. You may show them unchanged to refer to this project,
-and keep them in a copy of this repository that you use to work on it. If you publish your own
-version of the website, replace them.
+and keep them in a copy of this repository or the npm package that you use or work on. If you publish
+your own version of the website or the tool, replace them.
+
+The panel includes the fonts Host Grotesk and Inter, under the SIL Open Font License. Its text is in
+`dist/studio/FONT-LICENSES.txt`.
 
 Logos of other products, such as GitHub and Claude, belong to their owners.

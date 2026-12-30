@@ -2,6 +2,7 @@ import type { Check } from "../publish.ts";
 import type { ServiceStatus } from "../upload.ts";
 import type { Overview, Review, ServiceInfo, WidgetDetail, WidgetSummary } from "../workbench.ts";
 import { diffLines } from "./diff.ts";
+import { loadFonts } from "./fonts.ts";
 
 type Child = Node | string | null | undefined | false;
 type Settings = { tag: string; checks: Check[]; mcpCommand: string; service: ServiceInfo | null };
@@ -24,6 +25,29 @@ function h(tag: string, props: Record<string, any> = {}, ...children: Child[]): 
   element.append(...children.filter((c): c is Node | string => c !== null && c !== undefined && c !== false));
   return element;
 }
+
+/** The logo, as on the website. */
+function logo() {
+  const svg = (tag: string, props: Record<string, string>, ...children: Node[]) => {
+    const element = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [key, value] of Object.entries(props)) element.setAttribute(key, value);
+    element.append(...children);
+    return element;
+  };
+  return h("a", { class: "logo", href: "#/" },
+    svg("svg", { class: "mark", viewBox: "1 6 62 52", "aria-hidden": "true" },
+      svg("g", { fill: "none", stroke: "#1f35ff", "stroke-width": "12.5" },
+        svg("path", { d: "M8.250 8V38.500a11.880 11.880 0 0 0 23.750 0V8" }),
+        svg("path", { d: "M32 38.500a11.880 11.880 0 0 0 23.750 0V27" })),
+      svg("circle", { cx: "55.750", cy: "14.250", r: "6.900", fill: "#12c26b" })),
+    "webmaster.js");
+}
+
+const header = (origin = "") => [
+  logo(),
+  h("span", { class: "site" }, origin),
+  h("nav", {}, h("a", { href: "#/" }, "Widgets"), h("a", { href: "#/settings" }, "Setup")),
+];
 
 async function api<T>(path: string, body?: unknown): Promise<T> {
   let response: Response;
@@ -212,6 +236,15 @@ const VERB: Record<Review["action"], string> = {
   rollback: "Go back",
 };
 
+const STATE: Record<Review["state"], [label: string, look: string]> = {
+  waiting: ["Waiting for you", "draft"],
+  publishing: ["Publishing", "draft"],
+  live: ["Live", "live"],
+  declined: ["Declined", "off"],
+  replaced: ["Replaced", "off"],
+  failed: ["Not published", "failed"],
+};
+
 function headline({ action, widgetId, before, after }: Review) {
   const where = after.paths.join(", ");
   if (action === "disable") return `Visitors will no longer see ${widgetId}`;
@@ -235,31 +268,34 @@ function reviewPage(data: Review) {
     failed: `This was not published. ${data.message ?? ""}`,
   };
   return [
-    h("h1", {}, headline(data)),
-    data.description ? h("p", { class: "quiet" }, data.description) : null,
-    data.state === "waiting" && data.url && h("div", { class: "message panel", role: "status" },
-      h("p", {}, `Not published yet. ${data.message} Then come back and click ${label}.`),
-      h("a", { class: "button", href: data.url, target: "_blank", rel: "noreferrer" }, "Open the page")),
-    data.state === "waiting"
-      ? h("div", { class: "actions" },
-          button(label, async () => {
-            await api("approve", { digest }).finally(() => render(true));
-            say("It is live.");
-          }, "primary large"),
-          button("Decline", async () => {
-            await api("decline", { digest });
-          }))
-      : h("p", { class: data.state === "failed" ? "bad" : "", role: "status" }, h("strong", {}, outcome[data.state])),
-    h("dl", {},
-      h("dt", {}, "Site"), h("dd", {}, data.origin),
-      h("dt", {}, "Now"), h("dd", {}, before ? `v${before.version}${before.enabled ? "" : ", off"}` : "Not on the site"),
-      h("dt", {}, "Never runs on"), h("dd", {}, data.exclude.join(", ") || "No exceptions"),
-      after.enabled && h("dt", {}, "Access"),
-      after.enabled && h("dd", {}, "Can read and change everything on those pages, forms included")),
-    data.settingsChanged && h("p", {}, "The site address or the pages where nothing runs also change with this. That affects every widget."),
-    data.external.length > 0 && h("p", {}, `Also includes code from npm that is not shown here: ${data.external.join(", ")}`),
-    data.sourceMissing && h("p", { class: "bad" }, "The source of this version is not on this computer, so it cannot be shown."),
-    data.state === "waiting" && after.enabled && previewForm(data.widgetId, after.paths, { digest }),
+    h("section", { class: "stage panel" },
+      h("div", { class: "sheet" },
+        h("span", { class: `state ${STATE[data.state][1]}` }, STATE[data.state][0]),
+        h("h1", {}, headline(data)),
+        data.description ? h("p", { class: "quiet" }, data.description) : null,
+        data.state === "waiting" && data.url && h("div", { class: "message panel", role: "status" },
+          h("p", {}, `Not published yet. ${data.message} Then come back and click ${label}.`),
+          h("a", { class: "button", href: data.url, target: "_blank", rel: "noreferrer" }, "Open the page")),
+        data.state === "waiting"
+          ? h("div", { class: "actions" },
+              button(label, async () => {
+                await api("approve", { digest }).finally(() => render(true));
+                say("It is live.");
+              }, "primary"),
+              button("Decline", async () => {
+                await api("decline", { digest });
+              }))
+          : h("p", { class: data.state === "failed" ? "outcome bad" : "outcome", role: "status" }, outcome[data.state]),
+        h("dl", {},
+          h("dt", {}, "Site"), h("dd", {}, data.origin),
+          h("dt", {}, "Now"), h("dd", {}, before ? `v${before.version}${before.enabled ? "" : ", off"}` : "Not on the site"),
+          h("dt", {}, "Never runs on"), h("dd", {}, data.exclude.join(", ") || "No exceptions"),
+          after.enabled && h("dt", {}, "Access"),
+          after.enabled && h("dd", {}, "Can read and change everything on those pages, forms included")),
+        data.settingsChanged && h("p", {}, "The site address or the pages where nothing runs also change with this. That affects every widget."),
+        data.external.length > 0 && h("p", {}, `Also includes code from npm that is not shown here: ${data.external.join(", ")}`),
+        data.sourceMissing && h("p", { class: "bad" }, "The source of this version is not on this computer, so it cannot be shown.")),
+      data.state === "waiting" && after.enabled && previewForm(data.widgetId, after.paths, { digest })),
     changed.length ? h("h2", {}, before ? "What changes" : "What gets published") : null,
     ...changed.map((name) =>
       h("section", { class: "file panel" },
@@ -314,11 +350,7 @@ async function render(force = false) {
       const overview = await api<Overview>("overview");
       data = overview;
       nodes = home(overview);
-      top.replaceChildren(
-        h("strong", {}, "Webmaster.js"),
-        h("span", { class: "site" }, overview.origin),
-        h("a", { href: "#/" }, "Widgets"),
-        h("a", { href: "#/settings" }, "Setup"));
+      top.replaceChildren(...header(overview.origin));
     }
   } catch (error) {
     data = (error as Error).message;
@@ -326,7 +358,7 @@ async function render(force = false) {
   }
   if (mine !== turn) return;
   if (!top.childElementCount) {
-    top.replaceChildren(h("strong", {}, "Webmaster.js"), h("span", { class: "site" }), h("a", { href: "#/" }, "Widgets"), h("a", { href: "#/settings" }, "Setup"));
+    top.replaceChildren(...header());
   }
   // Redraw only when something changed, so typing and open files survive.
   const next = location.hash + JSON.stringify([data, service?.status?.messages]);
@@ -354,4 +386,4 @@ addEventListener("hashchange", () => {
 setInterval(() => {
   if (!document.hidden && !location.hash.startsWith("#/settings")) void render();
 }, 2000);
-void render();
+void loadFonts().then(() => render());

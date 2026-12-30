@@ -160,12 +160,13 @@ h1,.hero .lead,.hero .cta{animation:rise .9s .12s var(--out) both}.hero .lead{an
 #cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
 .idea{display:flex;flex-direction:column;border-radius:20px;background:var(--card);box-shadow:0 0 0 1px var(--line);padding:8px;transition:box-shadow .25s,transform .25s var(--out);animation:in .5s var(--out) both;animation-delay:calc(var(--i)*40ms)}
 @keyframes in{from{transform:translateY(14px);opacity:0}}
-.idea:hover{box-shadow:var(--lift);transform:translateY(-3px)}
+.idea:hover{box-shadow:var(--lift)}
 .idea>p{padding:15px 12px 16px;font-size:16.5px;line-height:1.4;flex:1;text-wrap:pretty}
 .idea .do{display:flex;gap:8px;padding:0 4px 4px}.idea .do .run{flex:1}
 .idea textarea{margin:8px 4px 14px;flex:1;min-height:150px;resize:none;border:0;border-radius:14px;background:var(--panel);padding:16px;font-size:16.5px;line-height:1.4;outline-offset:0}
-.copy{width:48px;padding:0}
-#toast{position:fixed;left:50%;bottom:24px;translate:-50% 0;z-index:60;background:#16181d;color:#fff;border-radius:18px;padding:14px 20px;font-size:15px;line-height:1.4;box-shadow:var(--high);width:max-content;max-width:min(460px,100% - 32px);opacity:0;transform:translateY(20px);pointer-events:none;transition:opacity .25s,transform .35s var(--spring)}
+.copy{width:48px;padding:0;flex:none}.copy.btn:active{transform:none}.copy.btn:hover svg{transform:none}.copy.btn svg{grid-area:1/1;transition:opacity .15s,scale .2s var(--out)}.copy.btn{display:grid;place-items:center}
+.copy .ok{opacity:0;scale:.6;color:var(--green)}.copy.done .ok{opacity:1;scale:1}.copy.done svg:not(.ok){opacity:0;scale:.6}.copy.done.btn{background:var(--green-soft)}
+#toast{position:fixed;left:50%;bottom:24px;translate:-50% 0;z-index:60;background:#16181d;color:#fff;border-radius:18px;padding:14px 20px;font-size:15px;line-height:1.4;box-shadow:var(--high);width:max-content;max-width:min(460px,100% - 32px);opacity:0;transform:translateY(6px);pointer-events:none;transition:opacity .2s,transform .2s var(--out)}
 #toast.on{opacity:1;transform:none}
 
 /* Small pictures: a grey page with the feature in color */
@@ -566,7 +567,7 @@ const address = () => {
 };
 const prompt = want => `Run \`npx -y webmasterjs guide\` and follow it. ${address() ? `My site is ${address()}.` : "Ask me for my site’s address."} ${want}`;
 const wanted = i => i < 5 ? ideas[cat][i][1] : $("own")?.value.trim();
-const icon = `<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="9.500" height="9.500" rx="2.500"/><path d="M12 6V4.500A2 2 0 0 0 10 2.500H4.500a2 2 0 0 0-2 2V10a2 2 0 0 0 2 2H6"/></svg>`;
+const icon = `<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="9.500" height="9.500" rx="2.500"/><path d="M12 6V4.500A2 2 0 0 0 10 2.500H4.500a2 2 0 0 0-2 2V10a2 2 0 0 0 2 2H6"/></svg><svg class="ok" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.500 9.500 7.300 13.200 14.500 5.200"/></svg>`;
 const act = i => `<div class="do"><a class="btn small run" data-i="${i}" href="#ideas" style="--c:${tints[app]}">${logos[app]}Open in ${app}</a><button type="button" class="btn small copy" data-c="${i}" aria-label="Copy prompt" title="Copy prompt">${icon}</button></div>`;
 const drawIdeas = () => {
   $("ai").innerHTML = Object.keys(apps).map(k => `<button type="button" data-k="${k}" aria-pressed="${k === app}">${logos[k]}${k}</button>`).join("");
@@ -578,7 +579,14 @@ const drawIdeas = () => {
 };
 let toastTimer;
 const toast = t => { $("toast").textContent = t; $("toast").classList.add("on"); clearTimeout(toastTimer); toastTimer = setTimeout(() => $("toast").classList.remove("on"), 5200); };
-const copy = async t => { try { await navigator.clipboard.writeText(t); return true; } catch { return false; } };
+const copy = async t => {
+  try { await navigator.clipboard.writeText(t); return true; } catch {}
+  const at = document.activeElement, x = document.createElement("textarea");
+  x.value = t; x.style.cssText = "position:fixed;top:0;left:0;opacity:0;font-size:16px"; document.body.append(x);
+  x.focus({ preventScroll: true }); x.select();
+  let ok = false; try { ok = document.execCommand("copy"); } catch {}
+  x.remove(); at?.focus({ preventScroll: true }); return ok;
+};
 $("ai").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; app = b.textContent; keep.set("wm-app", app); drawIdeas(); $("ai").querySelector("[aria-pressed=true]").focus({ preventScroll: true }); });
 $("cats").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; cat = b.textContent; const x = $("cats").scrollLeft; drawIdeas(); $("cats").scrollLeft = x; $("cats").querySelector("[aria-selected=true]").focus({ preventScroll: true }); });
 $("cards").addEventListener("input", e => { if (e.target.id === "own") mine = e.target.value; });
@@ -590,9 +598,12 @@ $("cards").addEventListener("click", e => {
   if (!want) { e.preventDefault(); $("own").focus(); return toast("Describe what you want first."); }
   const full = prompt(want);
   if (b.dataset.i) b.href = apps[app][1](encodeURIComponent(full));
-  copy(full).then(ok => toast(b.dataset.i
+  copy(full).then(ok => {
+    if (ok && b.dataset.c) { b.classList.add("done"); clearTimeout(b.timer); b.timer = setTimeout(() => b.classList.remove("done"), 1800); }
+    toast(b.dataset.i
     ? `Opening ${app}. Press Enter there to start.` + (ok ? ` If nothing opened, paste the prompt. It’s copied.` : "")
-    : ok ? "Prompt copied. Paste it into your AI app." : full));
+    : ok ? "Prompt copied. Paste it into your AI app." : full);
+  });
 });
 drawIdeas();
 

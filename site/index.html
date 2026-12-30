@@ -4,287 +4,338 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Webmaster.js landing page</title>
-<meta name="claude:search" content="Landing page for Webmaster.js, a free, MIT-licensed tool that lets your AI add features to an existing website through one script tag. Visitors try a simulated shop where they ask, preview, publish and roll back, and switch real widgets on and off on the page itself. White, product-site look with soft grey panels and blue pill buttons. Also: homepage, marketing site, product website.">
-<meta name="description" content="Add one script tag to the site you already have. Ask your AI for a feature, try it on your own pages, and publish it when you like it. Free and open source.">
+<meta name="claude:search" content="Landing page for Webmaster.js, a free open source tool that lets the AI on your computer add features to a website you already have. Visitors watch short looping scenes, try a simulated shop, and pick from 40 ready prompts in eight categories that open in Claude, Claude Code, Codex or Grok Build. White product site with soft grey panels, glossy 3D icons and blue buttons. Also: homepage, marketing site, prompt gallery.">
+<meta name="description" content="Tell the AI on your computer what your site needs. It does the setup, shows you a preview, and puts it live when you say yes. Free and open source.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%231f35ff' stroke-width='12.5'%3E%3Cpath d='M8.250 8V38.500a11.880 11.880 0 0 0 23.750 0V8'/%3E%3Cpath d='M32 38.500a11.880 11.880 0 0 0 23.750 0V27'/%3E%3C/g%3E%3Ccircle cx='55.750' cy='14.250' r='6.900' fill='%2312c26b'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@600&family=Inter:wght@400..600&display=swap">
 <style>
-/* Blue is a draft only you can see. Green is what visitors get. Same rule as the local panel. */
+/* Blue is a draft only you can see. Green is what visitors get. */
 :root{
-  --bg:#fff;--ink:#16181d;--quiet:#5d6472;--panel:#f4f5f8;--line:#e4e6ec;--card:#fff;
-  --blue:#2f4bff;--blue-soft:#e9ecff;--on-blue:#fff;--green:#0b7a45;--green-soft:#dff4e8;
-  --lift:0 1px 2px rgb(20 24 40/.05),0 10px 30px -12px rgb(20 24 40/.16);
-  --head:"Host Grotesk",system-ui,sans-serif;--mono:ui-monospace,Menlo,Consolas,monospace
+  --bg:#fff;--ink:#16181d;--quiet:#626a79;--panel:#f4f5f8;--line:#e6e8ee;--card:#fff;
+  --blue:#1f35ff;--blue-soft:#e8ebff;--on-blue:#fff;--green:#0a7d46;--green-soft:#dcf6e8;
+  --ring:0 0 0 1px rgb(16 21 36/.07);
+  --lift:var(--ring),0 8px 24px rgb(17 27 51/.09);--high:var(--ring),0 24px 60px -12px rgb(17 27 51/.22);
+  --head:"Host Grotesk",system-ui,sans-serif;--spring:cubic-bezier(.3,1.2,.5,1);--out:cubic-bezier(.2,.8,.2,1)
 }
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:88px;scroll-behavior:smooth;background:var(--bg)}
-body{margin:0;background:var(--bg);color:var(--ink);color-scheme:light;font:475 16px/1.6 Inter,system-ui,sans-serif;letter-spacing:-.01em;overflow-x:clip}
-h1,h2,h3,p,ul,ol,pre,dl,dd{margin:0;padding:0}
-ul,ol{list-style:none}
+html{scroll-padding-top:96px;scroll-behavior:smooth;background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);color-scheme:light;font:475 16px/1.55 Inter,system-ui,sans-serif;letter-spacing:-.012em;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ul,ol,pre{margin:0;padding:0}ul,ol{list-style:none}img{display:block;max-width:100%}
 h1,h2,h3{font-family:var(--head);font-weight:600;text-wrap:balance}
-h1{font-size:clamp(40px,6.4vw,68px);line-height:1.04;letter-spacing:-.035em}
-h2{font-size:clamp(30px,3.6vw,40px);line-height:1.1;letter-spacing:-.03em}
-h3{font-size:19px;line-height:1.3;letter-spacing:-.015em}
-a{color:inherit}
-code,pre{font-family:var(--mono);letter-spacing:0}
-button{font:inherit;letter-spacing:inherit;color:inherit;cursor:pointer}
+h1{font-size:clamp(42px,6.6vw,76px);line-height:1.02;letter-spacing:-.042em}
+h2{font-size:clamp(31px,3.7vw,44px);line-height:1.07;letter-spacing:-.036em}
+h3{font-size:19px;line-height:1.25;letter-spacing:-.02em}
+a{color:inherit}button,input,textarea{font:inherit;letter-spacing:inherit;color:inherit}button{cursor:pointer}
 :focus-visible{outline:3px solid var(--blue);outline-offset:3px}
-.wrap{width:min(1180px,100% - 40px);margin-inline:auto}
-.lead{color:var(--quiet);font-size:17px;max-width:34em;text-wrap:pretty}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:24px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-weight:550;text-decoration:none;white-space:nowrap;transition:background .15s,border-color .15s}
-.btn:hover{border-color:var(--quiet)}
-.btn.main{background:var(--blue);border-color:var(--blue);color:var(--on-blue)}
-.btn.main:hover{background:color-mix(in srgb,var(--blue) 88%,#000)}
-.btn.small{min-height:44px;padding:0 18px;font-size:15px}
+.wrap{width:min(1200px,100% - 48px);margin-inline:auto}
+.lead{color:var(--quiet);font-size:18px;line-height:1.5;max-width:31em;text-wrap:pretty}
+.mid{text-align:center}.mid .lead{margin:16px auto 0;text-wrap:balance}
+.panel{background:var(--panel);border-radius:22px;box-shadow:inset 0 0 0 1px var(--line);overflow:hidden;position:relative}
+section{padding-top:clamp(96px,12vw,164px)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:50px;padding:0 23px;border:0;border-radius:99px;background:var(--card);box-shadow:0 0 0 1px var(--line);font-weight:550;text-decoration:none;white-space:nowrap;transition:transform .2s var(--out),box-shadow .2s,background .2s}
+.btn:hover{box-shadow:0 0 0 1px #c9cdd8,0 6px 16px rgb(17 27 51/.08)}.btn:active{transform:scale(.97)}
+.btn svg{transition:transform .25s var(--out)}.btn:hover svg{transform:translateX(3px)}
+.btn.main{background:var(--blue);color:var(--on-blue);box-shadow:inset 0 1px 0 rgb(255 255 255/.25),0 8px 20px -6px rgb(31 53 255/.5)}
+.btn.main:hover{background:color-mix(in srgb,var(--blue) 90%,#000)}
+.small{min-height:44px;padding:0 18px;font-size:15px}
+.cta{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
 
-/* Header */
-#top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(14px)}
-#top .wrap{display:flex;align-items:center;gap:28px;height:72px}
-.logo{display:flex;align-items:center;gap:10px;font:600 19px/1 var(--head);letter-spacing:-.03em;text-decoration:none;margin-right:auto}
-#top nav{display:flex;gap:4px;font-size:15px}
-#top nav a{padding:10px 14px;border-radius:99px;text-decoration:none;color:var(--quiet)}
-#top nav a:hover{color:var(--ink);background:var(--panel)}
+#top{position:sticky;top:0;z-index:30}
+#top::before{content:"";position:absolute;inset:0 0 -26px;background:linear-gradient(var(--bg) 45%,transparent);backdrop-filter:blur(10px);-webkit-mask:linear-gradient(#000 55%,transparent);mask:linear-gradient(#000 55%,transparent);pointer-events:none}
+#top .wrap{position:relative;display:flex;align-items:center;gap:8px;height:76px}
+.logo{display:flex;align-items:center;gap:10px;font:600 21px/1 var(--head);letter-spacing:-.045em;text-decoration:none;margin-right:auto;min-height:44px}
+.mark{width:31px;height:26px;overflow:visible}.mark path{stroke-dasharray:80;animation:draw 1s .1s var(--out) both}.mark path+path{animation-delay:.35s}
+.mark .dot{transform-box:fill-box;transform-origin:center;animation:drop .7s .85s var(--spring) both}
+.logo:hover .dot{animation:hop .6s var(--out)}
+@keyframes draw{from{stroke-dashoffset:80}}@keyframes drop{from{transform:translateY(-22px) scale(.2);opacity:0}}@keyframes hop{35%{transform:translateY(-8px)}65%{transform:none}80%{transform:translateY(-3px)}}
+#top nav{display:flex;margin-right:12px}#top nav a{padding:11px 15px;font-size:15px;color:var(--quiet);text-decoration:none;border-radius:99px;transition:color .15s}#top nav a:hover{color:var(--ink)}
 
 /* Hero */
-.hero{padding-top:clamp(48px,7vw,88px);text-align:center}
-.hero .lead{margin:22px auto 30px;font-size:clamp(17px,1.7vw,20px);line-height:1.5}
-.cta{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
-#stage{margin-top:clamp(40px,5vw,64px);padding:clamp(12px,1.8vw,22px);display:grid;grid-template-columns:minmax(0,350px) minmax(0,1fr);gap:clamp(12px,1.8vw,22px);text-align:left}
-#chat{display:flex;flex-direction:column;background:var(--card);border-radius:16px;box-shadow:var(--lift);overflow:hidden}
-#log{height:248px;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:12px;font-size:15px;line-height:1.45;overscroll-behavior:contain}
-#log p:first-child{margin-top:auto}
-#log .you{align-self:flex-end;max-width:88%;background:var(--panel);padding:9px 14px;border-radius:16px 16px 4px 16px}
-#log .ai{color:var(--quiet);max-width:94%}
-#log .ai b{color:var(--ink);font-weight:550}
-#ok{margin:0 12px;padding:14px;border-radius:14px;background:var(--panel);font-size:14px;line-height:1.4;min-height:118px;display:flex;flex-direction:column;justify-content:space-between;gap:12px}
-#ok p{overflow-wrap:anywhere}
-#ok div{display:flex;flex-wrap:wrap;gap:8px}
-#ok button,#asks button{min-height:44px;border-radius:99px;border:1px solid var(--line);background:var(--card);padding:0 16px;font-size:14px;font-weight:550}
-#ok button:hover,#asks button:hover{border-color:var(--quiet)}
-#ok .go{background:var(--green);border-color:var(--green);color:#fff}
-#ok .go:hover{background:color-mix(in srgb,var(--green) 88%,#000)}
-#asks{padding:14px 12px 12px;display:grid;gap:6px}
-#asks span{font-size:13px;color:var(--quiet);padding-left:4px}
-#asks button{text-align:left;font-weight:475;line-height:1.3;padding-block:8px;border-radius:14px}
-#asks button[aria-pressed=true]{border-color:var(--blue);background:var(--blue-soft)}
-#views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,1.6vw,20px)}
-.view{display:flex;flex-direction:column;gap:10px}
-.view>p{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:14px;font-weight:550;min-height:28px}
-.tag{font-size:13px;font-weight:550;line-height:1;padding:6px 10px;border-radius:99px;background:var(--blue-soft);color:var(--blue)}
-.live .tag{background:var(--green-soft);color:var(--green)}
-.shop{flex:1;container-type:inline-size;display:flex;flex-direction:column;border-radius:14px;overflow:hidden;background:#fffdf9;color:#2a1c14;box-shadow:var(--lift);outline:2px solid transparent;font-size:14px;letter-spacing:0;min-height:400px;position:relative}
-.draft .shop{outline-color:var(--blue)}
-.shop header{display:flex;justify-content:space-between;gap:8px;padding:14px 16px;font-weight:550}
-.shop header b{font:600 16px/1.3 var(--head)}.shop header>*{white-space:nowrap}
-.shop svg{display:block;width:100%;flex:1 1 200px;min-height:0;height:200px}
-.shop .buy{padding:14px 16px 16px;display:grid;gap:3px;line-height:1.35}
-.shop .buy b{font:600 18px/1.25 var(--head)}
-.shop .buy button{margin-top:8px;min-height:44px;border:0;border-radius:8px;background:#8c3a1f;color:#fff;font-weight:550}
-.w-bar{background:#1f5c4a;color:#fff;text-align:center;padding:11px 10px;font-weight:550;line-height:1.3}
-.w-bar.v2{background:#111;padding:6px 10px;font-size:13px;font-weight:475}
-.w-time{background:#f3c64b;padding:9px 12px;text-align:center;font-weight:550;line-height:1.3;font-variant-numeric:tabular-nums}
-.w-time.v2{justify-self:start;margin-top:6px;border-radius:6px;padding:5px 9px;font-size:13px}
-.w-cart{padding:10px 16px 12px;background:#f4ebe0;line-height:1.3;display:grid;gap:7px}
-.w-cart i{display:block;height:6px;border-radius:9px;background:#dccbb8;overflow:hidden}
-.w-cart i::after{content:"";display:block;height:100%;width:var(--p);background:#8c3a1f;border-radius:9px;transition:width .4s}
-@container(max-width:230px){.shop header,.shop .buy{padding-inline:10px}.shop header{font-size:12.5px;align-items:baseline;letter-spacing:-.02em}.shop header b{font-size:13.5px}.shop .buy b{font-size:16px}.w-bar,.w-time,.w-cart{font-size:12.5px;padding-inline:8px}}
-.new{animation:pop .35s ease-out}
-@keyframes pop{from{opacity:0;transform:translateY(-8px)}}
-.note{font-size:14px;color:var(--quiet);text-align:center;margin-top:14px}
+.hero{padding-top:clamp(52px,7vw,92px);text-align:center}
+.trio{display:flex;justify-content:center;gap:16px;margin-bottom:26px}
+.trio img{width:64px;height:64px;animation:pop .8s var(--spring) both,settle 5s 1.6s var(--out) infinite;filter:drop-shadow(0 8px 10px rgb(17 27 51/.14))}
+.trio img:nth-child(2){animation-delay:.09s,1.85s}.trio img:nth-child(3){animation-delay:.18s,2.1s}
+@keyframes pop{from{transform:translateY(18px) scale(.4) rotate(-14deg);opacity:0}}
+@keyframes settle{0%,20%,100%{transform:none}7%{transform:rotate(-9deg) scale(.93)}14%{transform:rotate(4deg) scale(1.06)}}
+h1,.hero .lead,.hero .cta{animation:rise .9s .12s var(--out) both}.hero .lead{animation-delay:.2s}.hero .cta{animation-delay:.28s}
+@keyframes rise{from{transform:translateY(22px);opacity:0;filter:blur(6px)}}
+.hero .lead{margin:22px auto 30px;font-size:clamp(18px,1.8vw,21px)}
+.trip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:clamp(48px,6vw,76px);text-align:left}
+.trip .panel{height:clamp(300px,29vw,350px);animation:rise 1s .4s var(--out) both}.trip li:nth-child(2) .panel{animation-delay:.48s}.trip li:nth-child(3) .panel{animation-delay:.56s}
+.trip h3{margin-top:18px}.trip p.d{color:var(--quiet);margin-top:4px;font-size:15.5px}
 
-/* Sections */
-section{padding-top:clamp(88px,11vw,144px)}
-.row{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,5vw,72px);align-items:center}
-.row.top{align-items:start}
-.row .lead{margin-top:14px}
-.row .btn{margin-top:22px}
-.mid{text-align:center}.mid .lead{margin:14px auto 0}
+/* The made-up shop. Everything is sized in em, 1em = 1/60 of its width. */
+.site{container-type:inline-size;background:#fffdfa;color:#2b1a12;border-radius:12px;overflow:hidden;box-shadow:var(--lift);text-align:left}
+.site>div{font-size:calc(100cqw/60);line-height:1.3;position:relative;letter-spacing:-.01em}
+.site nav{display:flex;align-items:center;gap:2em;padding:1.35em 2em}.site nav *{font-size:1.1em;font-style:normal}.site nav b{font:600 1.7em/1 var(--head);letter-spacing:-.04em;margin-right:auto}
+.site nav i{background:#f3e9dd;border-radius:9em;padding:.45em 1em}
+.site .cover{position:relative;margin:0 1.2em;border-radius:1em;overflow:hidden;aspect-ratio:2.1;color:#fff8f0}
+.site .cover img{width:100%;height:100%;object-fit:cover;object-position:50% 62%}
+.site .cover strong{position:absolute;left:1.05em;top:.85em;font:600 3.9em/1.02 var(--head);letter-spacing:-.045em}
+.site .cover em{position:absolute;left:3.4em;top:11.6em;font-style:normal;font-weight:550;font-size:1.2em;background:#fff8f0;color:#7d2f14;border-radius:9em;padding:.75em 1.4em}
+.site ul{display:grid;grid-template-columns:repeat(4,1fr);gap:1.2em;padding:1.2em}.site li img{border-radius:.8em;margin-bottom:.7em;width:100%}
+.site li b,.site li span{font-size:1.1em;font-weight:550}.site li span{float:right;color:#8b6f5f}
+.sbar{background:#1f5c4a;color:#fff;text-align:center;font-weight:550;overflow:hidden}.sbar span{display:block;font-size:1.25em;padding:.72em}
 
-#steps{padding:clamp(14px,2.4vw,30px);display:grid;gap:14px}
-#steps li{background:var(--card);border-radius:16px;box-shadow:var(--lift);padding:18px 20px}
-#steps p{color:var(--quiet);font-size:15px;margin-top:2px}
-.cmd{display:flex;align-items:center;gap:10px;margin-top:12px;background:var(--panel);border-radius:10px;padding:4px 4px 4px 14px}
-.cmd code{flex:1;overflow-x:auto;white-space:nowrap;font-size:14px;padding-block:8px;scrollbar-width:thin}
-.cmd button{flex:none;min-height:44px;border:0;border-radius:8px;background:var(--card);padding:0 14px;font-size:14px;font-weight:550}
+/* Scenes: 9 second loops. The resting style is the last frame, so nothing is lost without motion. */
+.scene *,.scene ::before,.scene ::after{animation-play-state:paused!important}.scene.run *,.scene.run ::before,.scene.run ::after{animation-play-state:running!important}
+.chip{position:absolute;display:inline-flex;align-items:center;gap:8px;background:var(--card);color:var(--ink);border-radius:99px;box-shadow:var(--lift);padding:9px 15px;font-size:14px;font-weight:550;line-height:1.2;white-space:nowrap}
+.chip .mark,.ask .mark{width:20px;height:17px}.scene .mark *{animation:none}
+.chip img{width:24px;height:24px}
+.cur{position:absolute;width:26px;height:26px;filter:drop-shadow(0 3px 4px rgb(0 0 0/.25));z-index:5}
+.tag{display:inline-block;font-size:13px;font-weight:550;line-height:1;padding:6px 10px;border-radius:99px;background:var(--blue-soft);color:var(--blue)}.tag.g{background:var(--green-soft);color:var(--green)}
 
-#widgets{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:44px;overflow:hidden}
-#list{padding:clamp(8px,1.4vw,18px);display:grid;gap:4px;align-content:start}
-#list li{display:flex;align-items:center;gap:12px;border-radius:14px;padding-right:14px}
-#list li.on{background:var(--card);box-shadow:var(--lift)}
-#list .pick{flex:1;text-align:left;border:0;background:none;padding:14px;line-height:1.4;min-height:72px;border-radius:14px}
-#list .pick span{display:block;color:var(--quiet);font-size:15px}
-#list .pick b{font:600 17px/1.3 var(--head);letter-spacing:-.01em}
-.sw{flex:none;width:52px;height:44px;border:0;background:none;padding:7px 0}
-.sw::before{content:"";display:block;width:52px;height:30px;border-radius:99px;background:radial-gradient(circle at 15px 50%,#fff 11px,transparent 11.7px),#a3a9b6;transition:background-position .18s,background-color .18s}
-.sw[aria-checked=true]::before{background:radial-gradient(circle at 37px 50%,#fff 11px,transparent 11.7px),var(--green)}
-#code{background:#14161d;color:#d9deea;display:flex;flex-direction:column}
-#code p{padding:16px 22px;border-bottom:1px solid #2a2e3a;font-size:14px;color:#a5adbd}
-#code pre{flex:1 1 0;min-height:380px;overflow:auto;padding:18px 22px;font-size:13px;line-height:1.65;tab-size:2}
+.s1 .site{position:absolute;left:9%;right:9%;top:34px;animation:dim 9s infinite}
+@keyframes dim{0%,4%{opacity:1}12%,48%{opacity:.5}58%,100%{opacity:1}}
+.ask{position:absolute;left:18px;right:18px;bottom:20px;display:flex;align-items:center;gap:11px;background:var(--card);border-radius:99px;padding:8px 8px 8px 18px;font-size:15px;box-shadow:0 0 0 2px var(--blue),0 12px 30px rgb(31 53 255/.18)}
+.ask p{flex:1;overflow:hidden;white-space:nowrap;position:relative;height:24px;line-height:24px}
+.ask p span{display:inline-block;position:relative;overflow:hidden;vertical-align:top;animation:type 9s steps(24) infinite}
+@keyframes type{0%,6%{max-width:0}34%,92%{max-width:240px}98%,100%{max-width:0}}
+.ask i{width:36px;height:36px;border-radius:50%;background:var(--blue);display:grid;place-items:center;animation:press 9s infinite}
+@keyframes press{0%,38%,46%,100%{transform:none}42%{transform:scale(.8)}}
+.s1 .chip{bottom:84px;left:18px;animation:up 9s var(--spring) infinite;--a:0}
+@keyframes up{0%,48%{transform:translateY(14px) scale(.9);opacity:0}55%,92%{transform:none;opacity:1}97%,100%{transform:none;opacity:0}}
+.s1 .chip+.chip{bottom:auto;top:20px;left:auto;right:16px;animation-name:up2}
+@keyframes up2{0%,64%{transform:translateY(14px) scale(.9);opacity:0}71%,92%{transform:none;opacity:1}97%,100%{transform:none;opacity:0}}
 
-#hosting .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:44px}
-.plan{border-radius:24px;padding:clamp(22px,3vw,36px);display:flex;flex-direction:column;gap:18px;border:1px solid var(--line);background:var(--panel)}
-.plan.own{background:var(--card);border:2px solid var(--ink)}
-.plan h3{font-size:26px;letter-spacing:-.025em}
-.plan p{color:var(--quiet);margin-top:4px}
-.plan ul{display:grid;gap:11px}
-.plan li{padding-left:28px;position:relative}
-.plan li::before{content:"";position:absolute;left:2px;top:.45em;width:13px;height:6px;border:solid var(--green);border-width:0 0 2px 2px;rotate:-45deg}
-.plan li.but::before{border-width:0 0 2px;border-color:var(--quiet);rotate:0deg;top:.4em}
-.plan .cmd{background:var(--card);margin-top:auto}.plan.own .cmd{background:var(--panel)}
+.s2 .site{position:absolute;left:24px;right:-70px;top:74px;box-shadow:0 0 0 3px var(--blue),0 16px 40px rgb(17 27 51/.16)}
+.s2 .sbar{background:#141414;animation:s2bar 9s infinite}
+@keyframes s2bar{0%,8%{max-height:0;background:#1f5c4a}16%,56%{max-height:60px;background:#1f5c4a}62%,94%{max-height:60px;background:#141414}100%{max-height:0;background:#141414}}
+.s2>.chip{top:18px;left:18px}.s2 .chip .tag{position:relative;min-width:34px;text-align:center}
+.s2 .v1{animation:v1 9s infinite;opacity:0;position:absolute;inset:6px 0 0}.s2 .v2{animation:v2 9s infinite}
+@keyframes v1{0%,56%{opacity:1}61%,96%{opacity:0}100%{opacity:1}}@keyframes v2{0%,56%{opacity:0}61%,96%{opacity:1}100%{opacity:0}}
+.s2 .cur{left:62%;top:96px;animation:c2 9s var(--out) infinite}
+@keyframes c2{0%,20%{left:92%;top:88%}33%,88%{left:62%;top:96px}100%{left:92%;top:88%}}
+.s2 .say{left:62%;top:126px;margin-left:14px;border-radius:4px 16px 16px;background:var(--blue);color:#fff;transform-origin:0 0;animation:say 9s var(--spring) infinite}
+@keyframes say{0%,35%{transform:scale(0);opacity:0}42%,86%{transform:none;opacity:1}91%,100%{transform:scale(.6);opacity:0}}
 
-#approve{padding:clamp(14px,3vw,40px)}
-#approve>div{background:var(--card);border-radius:16px;box-shadow:var(--lift);padding:clamp(18px,2.6vw,30px)}
-#approve h3{font-size:clamp(20px,2.2vw,25px);letter-spacing:-.025em;overflow-wrap:anywhere}
-#approve dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 22px;margin:18px 0;font-size:15px;line-height:1.45}
-#approve dt{color:var(--quiet)}
-#approve pre{font-size:13px;line-height:1.8;border:1px solid var(--line);border-radius:10px;overflow-x:auto;padding-block:8px}
-#approve pre span{display:block;padding-inline:14px;min-width:max-content}
-#approve .del{color:var(--quiet)}#approve .add{background:var(--green-soft)}
-#approve em{display:flex;gap:8px;margin-top:18px;font-style:normal}
-#approve i{font-style:normal;font-weight:550;font-size:15px;border:1px solid var(--line);border-radius:99px;padding:9px 18px}
-#approve i:first-child{background:var(--green);border-color:var(--green);color:#fff}
-.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,4vw,52px);margin-top:52px}
-.facts p{color:var(--quiet);margin-top:6px}
+.s3 .site{position:absolute;width:46%;top:26px}.s3 .site:nth-child(1){left:5%;transform:rotate(-4deg)}.s3 .site:nth-child(2){right:5%;transform:rotate(4deg)}.s3 .site:nth-child(3){left:27%;top:96px}
+.s3 .sbar{background:#141414;animation:s3bar 9s var(--out) infinite}.s3 .site:nth-child(2) .sbar{animation-delay:.18s}.s3 .site:nth-child(3) .sbar{animation-delay:.36s}
+@keyframes s3bar{0%,46%{max-height:0}54%,94%{max-height:40px}100%{max-height:0}}
+.s3 .yes{position:absolute;left:22px;right:22px;bottom:22px;background:var(--card);border-radius:18px;box-shadow:var(--high);padding:14px 14px 14px 18px;display:flex;align-items:center;gap:10px;font-size:14.5px;line-height:1.3;font-weight:550}
+.s3 .yes p{flex:1}.s3 .yes small{display:block;color:var(--quiet);font-size:13px;font-weight:475}
+.pub{position:relative;display:grid;place-items:center;min-width:104px;height:44px;border-radius:99px;color:#fff;background:#12b866;animation:pub 9s infinite}
+.pub span{grid-area:1/1}.pub span:first-child{opacity:0;animation:v1b 9s infinite}.pub span:last-child{animation:v2b 9s infinite}
+@keyframes pub{0%,36%{background:var(--blue);transform:none}40%{background:var(--blue);transform:scale(.92)}46%,95%{background:#0a7d46;transform:none}100%{background:var(--blue)}}
+@keyframes v1b{0%,40%{opacity:1}44%,96%{opacity:0}100%{opacity:1}}@keyframes v2b{0%,41%{opacity:0;transform:translateY(8px)}47%,95%{opacity:1;transform:none}100%{opacity:0}}
+.s3 .cur{right:52px;bottom:26px;animation:c3 9s var(--out) infinite}
+@keyframes c3{0%,12%{right:8%;bottom:92%}32%,44%{right:52px;bottom:26px;transform:none}38%{right:52px;bottom:26px;transform:scale(.85)}62%,100%{right:8%;bottom:92%}}
+
+/* Try it */
+#stage{margin-top:48px;padding:clamp(16px,3vw,36px) clamp(12px,5vw,64px) 0;height:clamp(620px,64vw,770px)}
+#seg{display:flex;width:max-content;max-width:100%;margin:0 auto 22px;background:color-mix(in srgb,var(--ink) 7%,transparent);border-radius:99px;padding:4px;position:relative;z-index:2}
+#seg button{border:0;background:none;min-height:44px;padding:0 20px;border-radius:99px;font-size:15px;font-weight:550;color:var(--quiet);display:flex;align-items:center;gap:8px;transition:color .2s}
+#seg button::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--blue)}#seg button+button::before{background:#12b866}
+#seg button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:var(--lift)}
+#shop{transition:box-shadow .4s;border-radius:16px;box-shadow:var(--high)}#shop.mine{box-shadow:0 0 0 3px var(--blue),0 30px 70px -14px rgb(17 27 51/.28)}
+#shop .grow{animation:grow .6s var(--out) both}@keyframes grow{from{max-height:0;opacity:0}to{max-height:120px;opacity:1}}
+#shop .pop{animation:pop2 .55s var(--spring) both}@keyframes pop2{from{transform:scale(.3);opacity:0}}
+#shop .sbar.v2{background:#141414}#shop .sbar.v2 span{padding:.35em}
+.stime{background:#f6c84c;color:#2b1a12;white-space:nowrap;text-align:center;font-weight:550;font-variant-numeric:tabular-nums;overflow:hidden}.stime>span{display:block;font-size:1.25em;padding:.7em}
+.stime.v2{position:absolute;left:4.1em;top:17.6em;border-radius:.5em}.stime.v2>span{font-size:1.15em;padding:.5em .9em}
+.sfab{position:absolute;right:2em;top:2em;background:#7d2f14;color:#fff;border-radius:9em;font-weight:550;box-shadow:0 .6em 2em rgb(60 20 0/.35)}.sfab span{display:block;font-size:1.35em;padding:.85em 1.4em}
+.sfab.v2 span{width:3.4em;height:3.4em;padding:0;display:grid;place-items:center;font-size:1.5em}
+#dock{position:absolute;left:50%;bottom:24px;translate:-50% 0;width:min(680px,100% - 24px);background:var(--card);border-radius:24px;box-shadow:var(--high);padding:14px;z-index:3}
+#say{display:flex;align-items:center;gap:12px;padding:2px 4px 12px 8px;min-height:62px}
+#say .mark{flex:none;width:28px;height:24px}#say .mark *{animation:none}#dock.busy .dot{animation:hop .7s var(--out) infinite}
+#say p{flex:1;line-height:1.35;font-size:15.5px}#say p small{display:block;color:var(--quiet);font-size:14px}
+#acts{display:flex;gap:8px;flex:none}#acts .go{background:#0a7d46;color:#fff;box-shadow:inset 0 1px 0 rgb(255 255 255/.2)}
+#asks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#asks button{border:0;border-radius:14px;background:var(--panel);min-height:52px;padding:8px 14px;font-size:14px;line-height:1.3;text-align:left;transition:background .2s}
+#asks button:hover{background:var(--line)}#asks button[aria-pressed=true]{background:var(--blue-soft);color:var(--blue);font-weight:550}
+#stage .site>div{font-size:calc(100cqw/70)}
+.note{color:var(--quiet);font-size:14px;text-align:center;margin-top:16px}
+
+/* Ideas */
+#set{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:34px auto 0}
+#set label{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:99px;box-shadow:0 0 0 1px var(--line);padding-left:20px;font-size:15px;color:var(--quiet);flex:0 1 330px}
+#set label:focus-within{box-shadow:0 0 0 2px var(--blue)}#set input{flex:1;border:0;outline:0;background:none;height:52px;font-size:16px;color:var(--ink);padding:0 18px 0 0}
+#ai{display:flex;background:var(--panel);border-radius:99px;padding:4px;box-shadow:inset 0 0 0 1px var(--line);max-width:100%;overflow-x:auto;scrollbar-width:none}
+#ai button,#cats button{border:0;background:none;min-height:44px;padding:0 17px;border-radius:99px;font-size:15px;font-weight:550;color:var(--quiet);white-space:nowrap;flex:none}
+#ai button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:var(--lift)}
+#cats{display:flex;gap:4px;overflow-x:auto;margin:38px 0 22px;padding:4px;scrollbar-width:none;justify-content:safe center}
+#cats button{transition:background .2s,color .2s}#cats button:hover{color:var(--ink)}#cats button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+#cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.idea{display:flex;flex-direction:column;border-radius:20px;background:var(--card);box-shadow:0 0 0 1px var(--line);padding:8px;transition:box-shadow .25s,transform .25s var(--out);animation:in .5s var(--out) both;animation-delay:calc(var(--i)*40ms)}
+@keyframes in{from{transform:translateY(14px);opacity:0}}
+.idea:hover{box-shadow:var(--lift);transform:translateY(-3px)}
+.idea>p{padding:15px 12px 16px;font-size:16.5px;line-height:1.4;flex:1;text-wrap:pretty}
+.idea .do{display:flex;gap:8px;padding:0 4px 4px}.idea .do .run{flex:1}
+.idea textarea{margin:8px 4px 14px;flex:1;min-height:150px;resize:none;border:0;border-radius:14px;background:var(--panel);padding:16px;font-size:16.5px;line-height:1.4;outline-offset:0}
+.copy{width:48px;padding:0}
+#toast{position:fixed;left:50%;bottom:24px;translate:-50% 0;z-index:60;background:#16181d;color:#fff;border-radius:18px;padding:14px 20px;font-size:15px;line-height:1.4;box-shadow:var(--high);width:max-content;max-width:min(460px,100% - 32px);opacity:0;transform:translateY(20px);pointer-events:none;transition:opacity .25s,transform .35s var(--spring)}
+#toast.on{opacity:1;transform:none}
+
+/* Small pictures: a grey page with the feature in color */
+.mini{height:148px;border-radius:14px;background:var(--panel);display:grid;place-items:end center;overflow:hidden}
+.mini>svg{width:216px;height:128px;display:block;overflow:visible;filter:drop-shadow(0 6px 14px rgb(17 27 51/.1))}
+.mini .pg{fill:var(--card)}.mini .g{fill:var(--line)}.mini .c{fill:var(--blue)}.mini .c2{fill:#12c26b}.mini .c3{fill:#ffb21e}.mini .c4{fill:#ff6a3d}.mini .w{fill:#fff}.mini .st{fill:none;stroke:var(--blue);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.mini [class*=m-]{transform-box:fill-box;animation:4s var(--out) infinite}.idea:not(:hover) .mini [class*=m-],.tile .mini [class*=m-]{animation-play-state:paused}.tile:hover .mini [class*=m-],.tile.on .mini [class*=m-]{animation-play-state:running}
+.m-x{transform-origin:0 50%;animation-name:mx!important}.m-y{animation-name:my!important}.m-p{transform-origin:center;animation-name:mp!important}.m-s{animation-name:ms!important}
+@keyframes mx{0%,100%{transform:none}30%{transform:scaleX(.15)}80%{transform:scaleX(1.25)}}@keyframes my{0%,100%{transform:none}30%{transform:translateY(-6px)}60%{transform:translateY(5px)}}@keyframes mp{0%,60%,100%{transform:none}20%{transform:scale(.85)}35%{transform:scale(1.12)}}@keyframes ms{0%,100%{transform:none}50%{transform:translateX(26px)}}
+
+/* Rows */
+.row{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(32px,6vw,88px);align-items:center}
+.row+.row{margin-top:clamp(80px,10vw,136px)}.row.flip{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
+.ico{width:60px;height:60px;margin-bottom:22px;filter:drop-shadow(0 8px 10px rgb(17 27 51/.14))}
+.row .lead{margin-top:16px}.row .panel{height:clamp(390px,36vw,440px)}
+.sheet{position:absolute;inset:auto 0;top:50%;translate:0 -50%;width:min(500px,100% - 40px);margin:auto;background:var(--card);border-radius:18px;box-shadow:var(--lift);padding:20px}
+.sheet .you{background:var(--panel);border-radius:16px 16px 4px;padding:11px 15px;width:fit-content;margin:0 0 16px auto;font-size:15px}
+.sheet li{display:flex;align-items:center;gap:12px;padding:8px 0;font-size:15.5px;animation:step 9s var(--out) infinite;line-height:1.3}
+.sheet li img{width:28px;height:28px;flex:none}.sheet li>span:not(.tag){color:var(--quiet)}
+.sheet li:nth-child(1){--k:0}@keyframes step{0%,8%{opacity:0;transform:translateY(8px)}14%,94%{opacity:1;transform:none}100%{opacity:0}}
+.sheet li:nth-child(2){animation-name:step2}@keyframes step2{0%,22%{opacity:0;transform:translateY(8px)}28%,94%{opacity:1;transform:none}100%{opacity:0}}
+.sheet li:nth-child(3){animation-name:step3}@keyframes step3{0%,36%{opacity:0;transform:translateY(8px)}42%,94%{opacity:1;transform:none}100%{opacity:0}}
+.sheet .crop{height:124px;overflow:hidden;border-radius:12px;margin-top:12px;box-shadow:0 0 0 2px var(--blue);animation:step4 9s var(--out) infinite}@keyframes step4{0%,50%{opacity:0;transform:translateY(12px) scale(.97)}58%,94%{opacity:1;transform:none}100%{opacity:0}}
+.sheet .crop .site{border-radius:0;box-shadow:none}.sheet .crop .sbar{background:#141414}
+.okay h3{font-size:22px;line-height:1.2;margin:14px 0 6px}.okay>p{color:var(--quiet);font-size:15px}
+.okay .cmp{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}.okay .cmp>div{font-size:13.5px;color:var(--quiet)}.okay .cmp .crop{margin:0 0 7px;height:104px;animation:none;box-shadow:0 0 0 1px var(--line)}.okay .cmp>div:last-child .crop{box-shadow:0 0 0 2px var(--blue)}
+.okay .bt{display:flex;gap:10px}.okay .bt>b{display:grid;place-items:center;height:44px;padding:0 20px;border-radius:99px;box-shadow:0 0 0 1px var(--line);font-weight:550;font-size:15px}
+.s5 .cur{left:21%;bottom:24%;animation:c5 9s var(--out) infinite}@keyframes c5{0%,12%{left:88%;bottom:8%}30%,46%{left:21%;bottom:24%;transform:none}38%{left:21%;bottom:24%;transform:scale(.85)}64%,100%{left:88%;bottom:8%}}
+.vers{padding:12px}.vers li{animation:none;padding:12px;border-radius:14px;position:relative;z-index:1}.vers li p{flex:1}.vers li small{display:block;color:var(--quiet);font-size:13.5px}
+.vers .crop{width:104px;height:62px;margin:0;animation:none;flex:none;border-radius:9px;box-shadow:0 0 0 1px var(--line)}
+.vers .sel{position:absolute;left:12px;right:12px;top:12px;height:86px;border-radius:14px;background:var(--panel);transform:translateY(86px);animation:sel 9s var(--spring) infinite}
+@keyframes sel{0%,40%{transform:none}48%,94%{transform:translateY(86px)}100%{transform:none}}
+.vers .l1{opacity:0;animation:v1b 9s infinite}.vers .l2{animation:v2b 9s infinite}
+.s6 .cur{right:17%;top:52%;animation:c6 9s var(--out) infinite}@keyframes c6{0%,14%{right:4%;top:92%}32%,48%{right:17%;top:52%;transform:none}40%{right:17%;top:52%;transform:scale(.85)}66%,100%{right:4%;top:92%}}
+
+/* Switches */
+#tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:46px}
+.tile{border:0;text-align:left;background:var(--card);border-radius:20px;box-shadow:0 0 0 1px var(--line);padding:8px;transition:box-shadow .25s}.tile.on{box-shadow:0 0 0 2px #12b866,0 8px 24px rgb(17 27 51/.09)}
+.tile .ft{display:flex;align-items:center;gap:12px;padding:14px 10px 10px 12px}.tile .ft b{flex:1;font:600 18px/1.2 var(--head);letter-spacing:-.02em}
+.sw{flex:none;width:50px;height:30px;border-radius:99px;background:#b3b8c4;position:relative;transition:background .25s}.sw::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgb(0 0 0/.2);transition:transform .35s var(--spring)}
+.on .sw{background:#12b866}.on .sw::after{transform:translateX(20px)}
 
 details{border-bottom:1px solid var(--line)}
-summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px 0;font-weight:550;font-size:17px;cursor:pointer}
-summary::-webkit-details-marker{display:none}
-summary::after{content:"";flex:none;width:8px;height:8px;margin-right:4px;border:solid var(--quiet);border-width:0 2px 2px 0;rotate:45deg;transition:rotate .15s}
-details[open] summary::after{rotate:225deg}
+summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:19px 0;font-weight:550;font-size:17px;cursor:pointer}summary::-webkit-details-marker{display:none}
+summary::after{content:"";flex:none;width:8px;height:8px;margin-right:4px;border:solid var(--quiet);border-width:0 2px 2px 0;rotate:45deg;transition:rotate .25s var(--out)}details[open]>summary::after{rotate:225deg}
 details p{color:var(--quiet);padding:0 36px 20px 0;max-width:62ch}
+#questions .row{align-items:start}
 
-#end{margin-top:clamp(88px,11vw,144px);padding:clamp(52px,8vw,96px) 20px;text-align:center}
-#end .lead{margin:14px auto 28px}
-footer{padding:36px 0 48px;font-size:15px;color:var(--quiet)}
-footer .wrap{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center}
-footer .logo{color:var(--ink)}
-footer a:not(.logo){padding-block:10px;text-decoration:none}footer a:hover{color:var(--ink)}
+#end .panel{border-radius:32px;height:clamp(520px,50vw,620px)}
+#end .txt{padding:clamp(32px,5vw,68px) clamp(24px,5vw,72px) 0;position:relative;z-index:2;margin-left:auto;width:min(600px,100%)}#end .cta{justify-content:start;margin-top:26px}#end .lead{margin-top:14px}
+.bot{position:relative;aspect-ratio:1}.bot img{position:absolute;inset:0;width:100%;height:100%}
+.bot .ball{animation:float 3.6s ease-in-out infinite}@keyframes float{0%,100%{transform:translateY(1%)}50%{transform:translateY(-3.5%)}}
+.bot i{position:absolute;width:5.4%;height:8.6%;border-radius:50%;background:#f1f1f7;opacity:0;animation:blink 5s infinite}
+.bot i::after{content:"";position:absolute;left:4%;right:4%;top:50%;height:12%;border-radius:9px;background:#23242e}
+.bot i:nth-of-type(1){left:34.4%;top:39.3%}.bot i:nth-of-type(2){left:49%;top:36.1%}
+.b2 i:nth-of-type(1){left:36%;top:33.4%;rotate:-14deg}.b2 i:nth-of-type(2){left:49.2%;top:28.1%;rotate:-14deg}
+@keyframes blink{0%,94%,97.5%,100%{opacity:0}94.5%,97%{opacity:1}}
+.perch{height:0;position:relative;z-index:3}.perch .bot{position:absolute;left:8px;width:228px;top:calc(clamp(48px,6vw,76px) - 222px);transform-origin:45% 98%;animation:hopin 1s .75s var(--spring) both,sway 5s 2s ease-in-out infinite}
+@keyframes hopin{0%{transform:translate(-60px,-90px) rotate(-14deg);opacity:0}55%{opacity:1}}
+.paint{position:absolute;inset:0;container-type:size;--b:min(43cqw,480px)}
+.paint .bot{position:absolute;left:2cqw;bottom:3cqh;width:var(--b);transform-origin:30% 100%}@keyframes sway{0%,100%{transform:none}50%{transform:rotate(-1.8deg)}}
+.under{position:absolute;left:calc(2cqw + var(--b)*.86);right:0;bottom:0;height:calc(3cqh + var(--b)*.4285);overflow:hidden}.under .site{border-radius:0;box-shadow:none}.under .site>div{font-size:calc(100cqw/62)}
+.stripe{position:absolute;right:0;left:calc(2cqw + var(--b)*.84);bottom:calc(3cqh + var(--b)*.4285);height:calc(var(--b)*.105);background:#0a22f5;transform-origin:0 50%;display:flex;align-items:center;justify-content:center;color:#fff;font:600 clamp(15px,2.1cqw,24px)/1 var(--head);letter-spacing:-.02em}
+.run .stripe{animation:roll 1.5s .3s var(--out) both}.run .stripe span{animation:fadein .5s 1.4s both}@keyframes roll{from{transform:scaleX(0)}}@keyframes fadein{from{opacity:0}}
+footer{padding:44px 0 52px;font-size:15px;color:var(--quiet)}footer .wrap{display:flex;flex-wrap:wrap;gap:4px 28px;align-items:center}footer .logo{color:var(--ink)}footer .mark *{animation:none}
+footer a:not(.logo){padding-block:11px;text-decoration:none}footer a:hover{color:var(--ink)}
 
-@media(max-width:900px){
-  #top nav{display:none}
-  #stage,.row,#widgets{grid-template-columns:minmax(0,1fr)}
-  #views{order:-1}.shop{min-height:340px}#log{height:200px}
-  .facts{grid-template-columns:minmax(0,1fr)}
+@media(max-width:940px){
+  #top nav{display:none}.trip,#cards,#tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .trip li:last-child{grid-column:1/-1}.trip .panel{height:330px}.s3 .site{max-width:260px}
+  .row,.row.flip{grid-template-columns:minmax(0,1fr)}.row.flip .panel{order:2}#end .panel{height:720px}#end .txt{margin:0;width:100%}.paint{--b:min(80cqw,400px)}.paint .bot{left:-5cqw}.under{left:calc(var(--b)*.86 - 5cqw)}.under .site{width:420px}.stripe{left:calc(var(--b)*.84 - 5cqw);font-size:0}.perch{height:auto;display:grid;place-items:center;margin-top:30px}.perch .bot{position:relative;inset:auto;width:200px;margin-bottom:-54px}.trio{display:none}.hero{padding-top:32px}.perch{justify-items:start;padding-left:9%}
 }
 @media(max-width:640px){
-  .wrap{width:calc(100% - 32px)}
-  #hosting .grid{grid-template-columns:minmax(0,1fr)}
-  .shop svg{height:130px;flex-basis:130px}
-  #code pre{min-height:300px}
+  .perch{justify-items:center;padding:0}.s5{height:430px!important}.okay .cmp .crop{height:78px}.okay h3{margin-top:10px}
+  .wrap{width:calc(100% - 32px)}.trip,#cards,#tiles{grid-template-columns:minmax(0,1fr)}.trip .panel{height:320px}
+  #stage .site>div{font-size:calc(100cqw/38)}#stage .site ul{grid-template-columns:1fr 1fr}#stage .site .cover{aspect-ratio:1.35}#stage .site .cover img{object-position:78% 50%}#stage .site .cover strong{font-size:3em}#stage .site .cover em{top:7.6em;left:2.6em}#stage .stime.v2{top:12.6em;left:3.1em}
+  #stage{height:700px}#seg button{padding:0 15px}#say{flex-wrap:wrap}#say p{flex:1 1 200px}#acts{width:100%}#acts .btn{flex:1 1 auto;padding:0 12px;font-size:14px}#asks{grid-template-columns:minmax(0,1fr);gap:6px}#asks button{min-height:44px}
+  #tiles{gap:12px}.tile{display:flex;align-items:center}.tile .mini{width:112px;height:80px;flex:none}.tile .mini>svg{width:108px;height:66px}.tile .ft{flex:1}
+  #cats{justify-content:start;margin-inline:-16px;padding-inline:16px}#set label{flex:1 1 100%}
 }
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+@media(prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
 <header id="top"><div class="wrap">
-  <a class="logo" href="#home"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="8" fill="#2f4bff"/><path d="M6 9.5h16" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M6 16h16M6 21h9" stroke="#fff" stroke-opacity=".45" stroke-width="2.4" stroke-linecap="round"/></svg>Webmaster.js</a>
-  <nav aria-label="Main"><a href="#setup">Setup</a><a href="#examples">Examples</a><a href="#hosting">Hosting</a><a href="#safety">Safety</a><a href="#questions">Questions</a></nav>
+  <a class="logo" href="#home" aria-label="Webmaster.js home"><svg class="mark" viewBox="1 6 62 52" aria-hidden="true"><g fill="none" stroke="#1f35ff" stroke-width="12.5"><path d="M8.250 8V38.500a11.880 11.880 0 0 0 23.750 0V8"/><path d="M32 38.500a11.880 11.880 0 0 0 23.750 0V27"/></g><circle class="dot" cx="55.750" cy="14.250" r="6.900" fill="#12c26b"/></svg>webmaster.js</a>
+  <nav aria-label="Main"><a href="#try">Demo</a><a href="#ideas">Ideas</a><a href="#how">How it works</a><a href="#questions">Questions</a></nav>
   <a class="btn small" href="https://github.com/erencan/webmasterjs">GitHub</a>
 </div></header>
 
 <main id="home">
 <div class="hero wrap">
+  <div class="trio" aria-hidden="true"><img src="img/ask.webp" alt=""><img src="img/see.webp" alt=""><img src="img/live.webp" alt=""></div>
   <h1>Your AI is now your&nbsp;webmaster</h1>
-  <p class="lead">Add one script tag to the site you already have. Ask your AI for a feature, try it on your own pages, and publish it when you like it.</p>
-  <div class="cta"><a class="btn main" href="#setup">Set it up</a><a class="btn" href="https://github.com/erencan/webmasterjs">View on GitHub</a></div>
-
-  <div id="stage" class="panel">
-    <div id="chat">
-      <div id="log" role="log" aria-label="Conversation" tabindex="0"></div>
-      <div id="ok"></div>
-      <div id="asks"></div>
-    </div>
-    <div id="views">
-      <div class="view draft"><p>You see <span class="tag" id="t0"></span></p><div class="shop" id="s0"></div></div>
-      <div class="view live"><p>Visitors see <span class="tag" id="t1"></span></p><div class="shop" id="s1"></div></div>
-    </div>
-  </div>
-  <p class="note">A simulation with a made-up shop. The replies are scripted and no AI is called.</p>
+  <p class="lead">Tell it what your site needs. It does the setup, shows you a preview, and puts it live when you say yes.</p>
+  <div class="cta"><a class="btn main" href="#ideas">Pick your first prompt</a><a class="btn" href="#try">Try the demo <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.500 8h11M9 3.500 13.500 8 9 12.500"/></svg></a></div>
+  <div class="perch"><div class="bot b2" aria-hidden="true"><img src="img/robot2.webp" alt="" width="1000" height="1000"><img class="ball" src="img/ball2.webp" alt="" width="1000" height="1000"><i></i><i></i></div></div>
+  <ul class="trip">
+    <li><div class="panel scene s1" aria-hidden="true"><div class="site "><div><nav><b>Oak &amp; Clay</b><span>Shop</span><span>Story</span><span>Visit</span><i>Bag 1</i></nav><div class="cover"><img src="img/shop.webp" alt=""><strong>Made slowly,<br>used daily</strong><em>Shop the fall set</em></div><ul><li><img src="img/vase.webp" alt=""><b>Harvest vase</b><span>$38</span></li><li><img src="img/bottle.webp" alt=""><b>Pine bottle</b><span>$44</span></li><li><img src="img/cups.webp" alt=""><b>Morning cups</b><span>$29</span></li><li><img src="img/bowl.webp" alt=""><b>Low bowls</b><span>$52</span></li></ul></div></div><span class="chip"><svg class="mark" viewBox="1 6 62 52" aria-hidden="true"><g fill="none" stroke="#1f35ff" stroke-width="12.5"><path d="M8.250 8V38.500a11.880 11.880 0 0 0 23.750 0V8"/><path d="M32 38.500a11.880 11.880 0 0 0 23.750 0V27"/></g><circle class="dot" cx="55.750" cy="14.250" r="6.900" fill="#12c26b"/></svg>Looking at your shop</span><span class="chip"><img src="img/see.webp" alt="">Preview ready</span><div class="ask"><svg class="mark" viewBox="1 6 62 52" aria-hidden="true"><g fill="none" stroke="#1f35ff" stroke-width="12.5"><path d="M8.250 8V38.500a11.880 11.880 0 0 0 23.750 0V8"/><path d="M32 38.500a11.880 11.880 0 0 0 23.750 0V27"/></g><circle class="dot" cx="55.750" cy="14.250" r="6.900" fill="#12c26b"/></svg><p><span>Add a free shipping bar</span></p><i><svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 13V3M3.500 7.500 8 3l4.500 4.500" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></i></div></div>
+      <h3>Ask</h3><p class="d">Say it the way you’d say it to a person.</p></li>
+    <li><div class="panel scene s2" aria-hidden="true"><div class="site "><div><div class="sbar"><span>Free shipping over $50</span></div><nav><b>Oak &amp; Clay</b><span>Shop</span><span>Story</span><span>Visit</span><i>Bag 1</i></nav><div class="cover"><img src="img/shop.webp" alt=""><strong>Made slowly,<br>used daily</strong><em>Shop the fall set</em></div><ul><li><img src="img/vase.webp" alt=""><b>Harvest vase</b><span>$38</span></li><li><img src="img/bottle.webp" alt=""><b>Pine bottle</b><span>$44</span></li><li><img src="img/cups.webp" alt=""><b>Morning cups</b><span>$29</span></li><li><img src="img/bowl.webp" alt=""><b>Low bowls</b><span>$52</span></li></ul></div></div><span class="chip">Only you see this <span class="tag"><span class="v1">v1</span><span class="v2">v2</span></span></span><svg class="cur" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2.500 20.500 11l-7.200 2.300L10 20.500z" fill="#16181d" stroke="#fff" stroke-width="1.800" stroke-linejoin="round"/></svg><span class="chip say">Make it black</span></div>
+      <h3>Look</h3><p class="d">Try it on your real pages. Change your mind freely.</p></li>
+    <li><div class="panel scene s3" aria-hidden="true"><div class="site "><div><div class="sbar"><span>Free shipping over $50</span></div><nav><b>Oak &amp; Clay</b><span>Shop</span><span>Story</span><span>Visit</span><i>Bag 1</i></nav><div class="cover"><img src="img/shop.webp" alt=""><strong>Made slowly,<br>used daily</strong><em>Shop the fall set</em></div><ul><li><img src="img/vase.webp" alt=""><b>Harvest vase</b><span>$38</span></li><li><img src="img/bottle.webp" alt=""><b>Pine bottle</b><span>$44</span></li><li><img src="img/cups.webp" alt=""><b>Morning cups</b><span>$29</span></li><li><img src="img/bowl.webp" alt=""><b>Low bowls</b><span>$52</span></li></ul></div></div><div class="site "><div><div class="sbar"><span>Free shipping over $50</span></div><nav><b>Oak &amp; Clay</b><span>Shop</span><span>Story</span><span>Visit</span><i>Bag 1</i></nav><div class="cover"><img src="img/shop.webp" alt=""><strong>Made slowly,<br>used daily</strong><em>Shop the fall set</em></div><ul><li><img src="img/vase.webp" alt=""><b>Harvest vase</b><span>$38</span></li><li><img src="img/bottle.webp" alt=""><b>Pine bottle</b><span>$44</span></li><li><img src="img/cups.webp" alt=""><b>Morning cups</b><span>$29</span></li><li><img src="img/bowl.webp" alt=""><b>Low bowls</b><span>$52</span></li></ul></div></div><div class="site "><div><div class="sbar"><span>Free shipping over $50</span></div><nav><b>Oak &amp; Clay</b><span>Shop</span><span>Story</span><span>Visit</span><i>Bag 1</i></nav><div class="cover"><img src="img/shop.webp" alt=""><strong>Made slowly,<br>used daily</strong><em>Shop the fall set</em></div><ul><li><img src="img/vase.webp" alt=""><b>Harvest vase</b><span>$38</span></li><li><img src="img/bottle.webp" alt=""><b>Pine bottle</b><span>$44</span></li><li><img src="img/cups.webp" alt=""><b>Morning cups</b><span>$29</span></li><li><img src="img/bowl.webp" alt=""><b>Low bowls</b><span>$52</span></li></ul></div></div><div class="yes"><p>Shipping bar<small>For everyone on your shop</small></p><span class="pub"><span>Publish</span><span>Live</span></span></div><svg class="cur" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2.500 20.500 11l-7.200 2.300L10 20.500z" fill="#16181d" stroke="#fff" stroke-width="1.800" stroke-linejoin="round"/></svg></div>
+      <h3>Publish</h3><p class="d">One click from you, and every visitor gets it.</p></li>
+  </ul>
 </div>
 
-<section id="setup"><div class="wrap row">
-  <div>
-    <h2>Touch your site’s code once</h2>
-    <p class="lead">After the tag is in place, new features don’t need a deploy or access to your site’s repository. If you can add a script tag to your pages, you can use it.</p>
-    <p class="lead">Your site needs to run on https. Your computer needs Node 22.18 or later, and Chrome, Edge or Chromium for previews.</p>
+<section id="try"><div class="wrap">
+  <div class="mid"><h2>Be the shop owner for a minute</h2><p class="lead">Ask for something, look at it, then decide whether visitors should get it.</p></div>
+  <div id="stage" class="panel">
+    <div id="seg" role="tablist" aria-label="Whose view"><button type="button" role="tab" id="mine" aria-controls="shop">Your preview</button><button type="button" role="tab" id="theirs" aria-controls="shop">Visitors</button></div>
+    <div id="shop" class="site" role="tabpanel"></div>
+    <div id="dock"><div id="say" aria-live="polite"><svg class="mark" viewBox="1 6 62 52" aria-hidden="true"><g fill="none" stroke="#1f35ff" stroke-width="12.5"><path d="M8.250 8V38.500a11.880 11.880 0 0 0 23.750 0V8"/><path d="M32 38.500a11.880 11.880 0 0 0 23.750 0V27"/></g><circle class="dot" cx="55.750" cy="14.250" r="6.900" fill="#12c26b"/></svg><p id="msg"></p><div id="acts"></div></div><div id="asks"></div></div>
   </div>
-  <ol id="steps" class="panel">
-    <li><h3>1. Create your site’s key and tag</h3><p>The key that signs your releases stays on your computer.</p><div class="cmd"><code tabindex="0">npx webmasterjs init --origin https://example.com</code><button type="button">Copy</button></div></li>
-    <li><h3>2. Paste the tag into your site</h3><p>Yours is printed with your own values filled in.</p><div class="cmd"><code tabindex="0">&lt;script defer src="…/loader.js" integrity="…" data-site="…" data-key="…"&gt;&lt;/script&gt;</code></div></li>
-    <li><h3>3. Connect your AI, then ask</h3><p>This is the command for Claude Code.</p><div class="cmd"><code tabindex="0">claude mcp add webmasterjs -- npx webmasterjs mcp</code><button type="button">Copy</button></div></li>
-  </ol>
+  <p class="note">A made-up shop with scripted replies. No AI is called here.</p>
 </div></section>
 
-<section id="examples"><div class="wrap">
-  <div class="mid"><h2>Switch one on, right here</h2><p class="lead">These run on the page you are reading. Each is one function that adds something and returns a function that takes it away.</p></div>
-  <div id="widgets" class="panel"><ul id="list"></ul><div id="code"><p id="file"></p><pre tabindex="0" aria-label="Source code"><code id="src"></code></pre></div></div>
+<section id="ideas"><div class="wrap">
+  <div class="mid"><h2>Pick a prompt. Your AI does the rest.</h2><p class="lead">The first one also sets everything up. You never type a command.</p></div>
+  <div id="set"><label for="url">Your site<input id="url" type="text" inputmode="url" autocomplete="url" placeholder="example.com" spellcheck="false"></label><div id="ai" role="group" aria-label="Your AI app"></div></div>
+  <p class="note" id="hint"></p>
+  <div id="cats" role="tablist" aria-label="Categories"></div>
+  <div id="cards" role="tabpanel" aria-label="Prompts"></div>
 </div></section>
 
-<section id="hosting"><div class="wrap">
-  <div class="mid"><h2>Free, wherever the files live</h2><p class="lead">Both use the same widgets and the same tools. Your sources and their history are files in your project, so you can move later.</p></div>
-  <div class="grid">
-    <div class="plan"><div><h3>Our CDN</h3><p>For when you’d rather not set up storage.</p></div>
-      <ul><li>No account. The tag on your home page proves the site is yours.</li><li>5 MB, 40 widgets and 200 uploads a day per site</li><li>It can’t change your code. Your loader only runs releases signed with your key.</li><li class="but">It is a free service and it could stop one day. Your files stay with you.</li></ul>
-      <div class="cmd"><code tabindex="0">npx webmasterjs init --origin https://example.com</code></div></div>
-    <div class="plan own"><div><h3>Your own hosting</h3><p>For when nothing should depend on us.</p></div>
-      <ul><li>Amazon S3, Cloudflare R2 or another S3-compatible bucket with conditional writes</li><li>Or a plain folder that you deploy yourself</li><li>Nothing is sent to us, and our limits don’t apply</li><li class="but">You pay your provider for storage and traffic, if it charges.</li></ul>
-      <div class="cmd"><code tabindex="0">npx webmasterjs init --origin https://example.com --public-url https://static.example.com --bucket my-widgets --endpoint https://ACCOUNT_ID.r2.cloudflarestorage.com</code></div></div>
-  </div>
+<section id="how"><div class="wrap">
+  <div class="row"><div><img class="ico" src="img/tag.webp" alt=""><h2>It handles the setup</h2><p class="lead">Your AI looks at your site, builds the feature to match and adds one line of code to your pages. If it can’t reach your site’s code, it gives you that line to paste.</p><p class="lead">That happens once. The next feature starts with a sentence.</p></div>
+    <div class="panel scene s4" aria-hidden="true"><div class="sheet"><p class="you">Add a free shipping bar to my shop</p><ul><li><svg class="mark" viewBox="1 6 62 52" aria-hidden="true"><g fill="none" stroke="#1f35ff" stroke-width="12.5"><path d="M8.250 8V38.500a11.880 11.880 0 0 0 23.750 0V8"/><path d="M32 38.500a11.880 11.880 0 0 0 23.750 0V27"/></g><circle class="dot" cx="55.750" cy="14.250" r="6.900" fill="#12c26b"/></svg><b>Looked at your shop</b></li><li><img src="img/tag.webp" alt="">Built the bar <span>in your colors</span></li><li><img src="img/see.webp" alt="">Opened a preview <span>only for you</span></li></ul><div class="crop"><div class="site "><div><div class="sbar"><span>Free shipping over $50</span></div><nav><b>Oak &amp; Clay</b><span>Shop</span><span>Story</span><span>Visit</span><i>Bag 1</i></nav><div class="cover"><img src="img/shop.webp" alt=""><strong>Made slowly,<br>used daily</strong><em>Shop the fall set</em></div><ul><li><img src="img/vase.webp" alt=""><b>Harvest vase</b><span>$38</span></li><li><img src="img/bottle.webp" alt=""><b>Pine bottle</b><span>$44</span></li><li><img src="img/cups.webp" alt=""><b>Morning cups</b><span>$29</span></li><li><img src="img/bowl.webp" alt=""><b>Low bowls</b><span>$52</span></li></ul></div></div></div></div></div></div>
+  <div class="row flip"><div class="panel scene s5" aria-hidden="true"><div class="sheet okay"><span class="tag">Waiting for you</span><h3>Show the shipping bar to everyone?</h3><p>It appears on all pages of oakandclay.example</p><div class="cmp"><div><div class="crop"><div class="site "><div><nav><b>Oak &amp; Clay</b><span>Shop</span><span>Story</span><span>Visit</span><i>Bag 1</i></nav><div class="cover"><img src="img/shop.webp" alt=""><strong>Made slowly,<br>used daily</strong><em>Shop the fall set</em></div><ul><li><img src="img/vase.webp" alt=""><b>Harvest vase</b><span>$38</span></li><li><img src="img/bottle.webp" alt=""><b>Pine bottle</b><span>$44</span></li><li><img src="img/cups.webp" alt=""><b>Morning cups</b><span>$29</span></li><li><img src="img/bowl.webp" alt=""><b>Low bowls</b><span>$52</span></li></ul></div></div></div>Now</div><div><div class="crop"><div class="site "><div><div class="sbar"><span>Free shipping over $50</span></div><nav><b>Oak &amp; Clay</b><span>Shop</span><span>Story</span><span>Visit</span><i>Bag 1</i></nav><div class="cover"><img src="img/shop.webp" alt=""><strong>Made slowly,<br>used daily</strong><em>Shop the fall set</em></div><ul><li><img src="img/vase.webp" alt=""><b>Harvest vase</b><span>$38</span></li><li><img src="img/bottle.webp" alt=""><b>Pine bottle</b><span>$44</span></li><li><img src="img/cups.webp" alt=""><b>Morning cups</b><span>$29</span></li><li><img src="img/bowl.webp" alt=""><b>Low bowls</b><span>$52</span></li></ul></div></div></div>After</div></div><div class="bt"><span class="pub"><span>Publish</span><span>Live</span></span><b>Not yet</b></div></div><svg class="cur" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2.500 20.500 11l-7.200 2.300L10 20.500z" fill="#16181d" stroke="#fff" stroke-width="1.800" stroke-linejoin="round"/></svg></div>
+    <div><img class="ico" src="img/key.webp" alt=""><h2>Only you can put it live</h2><p class="lead">Your AI can’t publish. It opens a page in your browser that shows what will change, and waits for your click.</p><p class="lead">A feature can read and change the pages it runs on, so give it a real look before you say yes. Checkout, login and admin pages are left out by default.</p></div></div>
+  <div class="row"><div><img class="ico" src="img/back.webp" alt=""><h2>Changed your mind? Go back.</h2><p class="lead">Every version is kept. Return to an older one or switch a feature off, and the rest of your site stays as it is.</p></div>
+    <div class="panel scene s6" aria-hidden="true"><div class="sheet vers"><i class="sel"></i><ul><li><div class="crop"><div class="site "><div><div class="sbar"><span>Free shipping over $50</span></div><nav><b>Oak &amp; Clay</b><span>Shop</span><span>Story</span><span>Visit</span><i>Bag 1</i></nav><div class="cover"><img src="img/shop.webp" alt=""><strong>Made slowly,<br>used daily</strong><em>Shop the fall set</em></div><ul><li><img src="img/vase.webp" alt=""><b>Harvest vase</b><span>$38</span></li><li><img src="img/bottle.webp" alt=""><b>Pine bottle</b><span>$44</span></li><li><img src="img/cups.webp" alt=""><b>Morning cups</b><span>$29</span></li><li><img src="img/bowl.webp" alt=""><b>Low bowls</b><span>$52</span></li></ul></div></div></div><p>Shipping bar, black<small>Version 2</small></p><span class="tag g l1">Live</span></li><li><div class="crop green"><div class="site "><div><div class="sbar" style="background:#1f5c4a"><span>Free shipping over $50</span></div><nav><b>Oak &amp; Clay</b><span>Shop</span><span>Story</span><span>Visit</span><i>Bag 1</i></nav><div class="cover"><img src="img/shop.webp" alt=""><strong>Made slowly,<br>used daily</strong><em>Shop the fall set</em></div><ul><li><img src="img/vase.webp" alt=""><b>Harvest vase</b><span>$38</span></li><li><img src="img/bottle.webp" alt=""><b>Pine bottle</b><span>$44</span></li><li><img src="img/cups.webp" alt=""><b>Morning cups</b><span>$29</span></li><li><img src="img/bowl.webp" alt=""><b>Low bowls</b><span>$52</span></li></ul></div></div></div><p>Shipping bar, green<small>Version 1</small></p><span class="tag g l2">Live</span></li></ul></div><svg class="cur" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2.500 20.500 11l-7.200 2.300L10 20.500z" fill="#16181d" stroke="#fff" stroke-width="1.800" stroke-linejoin="round"/></svg></div></div>
 </div></section>
 
-<section id="safety"><div class="wrap">
-  <div class="row">
-    <div>
-      <h2>Your AI drafts. Only you publish.</h2>
-      <p class="lead">Before anything goes live, a page on your own computer shows which site, which paths and which lines change. What you approve is exactly what gets published.</p>
-      <p class="lead">A widget can read and change everything on the pages it runs on, forms included. Read what you approve.</p>
-    </div>
-    <div id="approve" class="panel"><div role="img" aria-label="Approval page: everyone who opens /products/* will get shipping-bar v2. It shows the changed line and the buttons Publish v2 and Decline.">
-      <h3>Everyone who opens /products/* will get shipping-bar v2</h3>
-      <dl><dt>Site</dt><dd>https://example.com</dd><dt>Now</dt><dd>v1</dd><dt>Never runs on</dt><dd>*/checkout*</dd><dt>Access</dt><dd>Can read and change everything on those pages, forms included</dd></dl>
-      <pre><span>  position: relative;</span><span class="del">− background: #1f5c4a;</span><span class="add">+ background: #111111;</span><span>  color: #fff;</span></pre>
-      <em><i>Publish v2</i><i>Decline</i></em>
-    </div></div>
-  </div>
-  <div class="facts">
-    <div><h3>Signed on your computer</h3><p>The loader refuses anything your key didn’t sign. Someone who can only write to your hosting can stop your widgets, but can’t run their own code.</p></div>
-    <div><h3>Kept off sensitive pages</h3><p>Checkout, login and admin paths are excluded by default. You can also leave the tag off those pages entirely.</p></div>
-    <div><h3>Built to be undone</h3><p>Roll back or switch off one widget and the others stay as they are. Tabs that are already open may keep the old version until they reload.</p></div>
-  </div>
+<section id="here"><div class="wrap">
+  <div class="mid"><h2>Change this page</h2><p class="lead">These are real features, running on the page you’re reading. Flip a few.</p></div>
+  <div id="tiles"></div>
 </div></section>
 
-<section id="questions"><div class="wrap row top">
+<section id="questions"><div class="wrap row">
   <h2>Questions</h2>
   <div>
-    <details open><summary>Does my site call an AI when someone visits?</summary><p>No. Your AI writes the code while you work. Visitors load ordinary JavaScript and CSS files.</p></details>
-    <details><summary>Which AI tools work with it?</summary><p>It was built and tested around Claude Code. The tools are offered through a local MCP server, so other clients that can run one should be able to connect. You can also write widgets by hand and use the command line or the local panel.</p></details>
-    <details><summary>What does it cost?</summary><p>Webmaster.js is free and MIT licensed. You bring your own AI tool, and that may have its own price.</p></details>
-    <details><summary>Will search engines see what I add?</summary><p>Don’t count on it. Widgets run in the browser after the page loads, so they are not part of your original HTML. Keep content that must rank in your site itself.</p></details>
-    <details><summary>Can it save form entries or user accounts?</summary><p>Not by itself. There is no database. A widget can talk to an API you already run, but never put a secret key in it, because visitors can read the code.</p></details>
-    <details><summary>What if I lose my signing key?</summary><p>We can’t recover it. Restore it from a backup, or create a new key and replace the script tag on your site. Make a backup with <code>npx webmasterjs key backup &lt;file&gt;</code>.</p></details>
-    <details><summary>How do I remove it?</summary><p>Delete the script tag. From the next page load, nothing you added runs.</p></details>
+    <details open><summary>What do I need?</summary><p>A website you can add one line of code to, and an AI app that can work on your computer, such as Claude Code, Codex or Grok Build (formerly Cursor). Chats in the browser, like claude.ai or ChatGPT, can’t do the setup. You also need Node 22.18 or later and Chrome, Edge or Chromium. If something is missing, ask your AI to help you install it.</p></details>
+    <details><summary>What does it cost?</summary><p>Nothing. Webmaster.js is free and open source under the MIT license, and you don’t create an account. Your AI app may have its own price.</p></details>
+    <details><summary>Where do the features live?</summary><p>On our free CDN, with a limit of 5 MB per site, or on your own hosting if you prefer. The sources stay in a folder on your computer, so you can move at any time. The free CDN could stop one day. Your files would still be yours.</p></details>
+    <details><summary>Could someone else change my site through this?</summary><p>Every release is signed with a key that stays on your computer, and your site ignores anything that isn’t signed with it. That includes us. Keep a backup of the key, because nobody can recover it for you.</p></details>
+    <details><summary>Will it slow my site down or call an AI?</summary><p>Visitors never talk to an AI. They load small JavaScript and CSS files, and your page doesn’t wait for them.</p></details>
+    <details><summary>Does it help with search engines?</summary><p>Don’t count on it. Features are added in the browser after your page loads, so keep text that has to rank in the site itself.</p></details>
+    <details><summary>Can it save form entries or user accounts?</summary><p>Not by itself, because there is no database. It can work with a service you already use.</p></details>
+    <details><summary>How do I remove it?</summary><p>Delete the one line from your site. From the next page load, nothing you added runs.</p></details>
   </div>
 </div></section>
 
-<div class="wrap"><div id="end" class="panel">
-  <h2>What would you ask for first?</h2>
-  <p class="lead">Start with one small thing on one page. If you have an idea but no site to try it on, send it to us. No code needed.</p>
-  <div class="cta"><a class="btn main" href="#setup">Set it up</a><a class="btn" href="https://github.com/erencan/webmasterjs/issues/new">Send an idea</a></div>
-</div></div>
+<section id="end"><div class="wrap"><div class="panel scene">
+  <div class="txt"><h2>What would you ask for first?</h2><p class="lead">Start with one small thing. If you like it, keep going.</p><div class="cta"><a class="btn main" href="#ideas">Pick a prompt</a><a class="btn" href="https://github.com/erencan/webmasterjs/issues/new">Send us an idea</a></div></div>
+  <div class="paint" aria-hidden="true"><div class="under"><div class="site "><div><nav><b>Oak &amp; Clay</b><span>Shop</span><span>Story</span><span>Visit</span><i>Bag 1</i></nav><div class="cover"><img src="img/shop.webp" alt=""><strong>Made slowly,<br>used daily</strong><em>Shop the fall set</em></div><ul><li><img src="img/vase.webp" alt=""><b>Harvest vase</b><span>$38</span></li><li><img src="img/bottle.webp" alt=""><b>Pine bottle</b><span>$44</span></li><li><img src="img/cups.webp" alt=""><b>Morning cups</b><span>$29</span></li><li><img src="img/bowl.webp" alt=""><b>Low bowls</b><span>$52</span></li></ul></div></div></div><div class="stripe"><span>What should this bar say?</span></div><div class="bot " aria-hidden="true"><img src="img/robot.webp" alt="" width="1000" height="1000"><img class="ball" src="img/ball.webp" alt="" width="1000" height="1000"><i></i><i></i></div></div>
+</div></div></section>
 </main>
 
 <footer><div class="wrap">
-  <a class="logo" href="#home">Webmaster.js</a>
-  <a href="https://github.com/erencan/webmasterjs">GitHub</a>
-  <a href="https://github.com/erencan/webmasterjs/blob/main/PRIVACY.md">Privacy</a>
-  <a href="https://github.com/erencan/webmasterjs/blob/main/LICENSE">MIT license</a>
-  <span>Made by Eren Can</span>
+  <a class="logo" href="#home"><svg class="mark" viewBox="1 6 62 52" aria-hidden="true"><g fill="none" stroke="#1f35ff" stroke-width="12.5"><path d="M8.250 8V38.500a11.880 11.880 0 0 0 23.750 0V8"/><path d="M32 38.500a11.880 11.880 0 0 0 23.750 0V27"/></g><circle class="dot" cx="55.750" cy="14.250" r="6.900" fill="#12c26b"/></svg>webmaster.js</a>
+  <a href="https://github.com/erencan/webmasterjs">GitHub</a><a href="https://github.com/erencan/webmasterjs/blob/main/PRIVACY.md">Privacy</a><a href="https://github.com/erencan/webmasterjs/blob/main/LICENSE">MIT license</a><span>Made by Eren Can</span>
 </div></footer>
+<div id="toast" role="status"></div>
 
 <script>
-/* Widgets for this page. Same contract as a real one: mount() adds, the returned function removes. */
+/* Set to true once the npm package and the free CDN are public. */
+const RELEASED = false;
+
+/* Features for this page. Same contract as a real widget: mount() adds, the returned function removes. */
 function readingProgress({ signal }) {
   const bar = document.createElement("div");
   bar.style.cssText = `position: fixed; inset: 0 0 auto; z-index: 50;
@@ -309,11 +360,11 @@ function darkMode() {
     :root {
       --bg: #111318; --ink: #eef0f5; --quiet: #a4abba;
       --panel: #1a1d25; --card: #232732; --line: #323746;
+      --ring: 0 0 0 1px #343948;
       --blue: #93a2ff; --blue-soft: #272d55; --on-blue: #111318;
       --green: #58c98f; --green-soft: #173a29;
     }
     body { color-scheme: dark }
-    #ok .go, #approve i:first-child { color: #111318 }
   `;
   document.head.append(style);
   return () => style.remove();
@@ -346,7 +397,7 @@ function tableOfContents() {
 }
 
 function focusMode() {
-  const parts = document.querySelectorAll(".hero, section, #end");
+  const parts = document.querySelectorAll(".hero, section");
   const old = [...parts].map((part) => part.style.opacity);
 
   // Fade everything that does not cross the middle of the screen.
@@ -416,125 +467,174 @@ function underConstruction() {
   return () => sign.remove();
 }
 
+
 {
-const $ = id => document.getElementById(id);
+const $ = id => document.getElementById(id), calm = matchMedia("(prefers-reduced-motion: reduce)");
+const keep = { get: k => { try { return localStorage.getItem(k); } catch {} }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
 
-/* Examples */
-const widgets = [
-  ["reading-progress", "Reading progress", "Add a thin reading progress bar.", readingProgress],
-  ["dark-mode", "Dark mode", "Add a dark mode in the site’s own colors.", darkMode],
-  ["contents", "Table of contents", "Build a collapsible table of contents from the headings.", tableOfContents],
-  ["focus-mode", "Focus mode", "Fade everything except the part I’m reading.", focusMode],
-  ["snow", "Snow", "Add subtle snow. Respect reduced motion.", snow],
-  ["construction", "Under construction", "Bring back the sign every webmaster had in 1999.", underConstruction],
-];
-const running = {};
-$("list").innerHTML = widgets.map(([id, name, ask]) => `<li data-id="${id}"><button type="button" class="pick" title="Show the code"><b>${name}</b><span>${ask}</span></button><button type="button" class="sw" role="switch" aria-checked="false" aria-label="${name}"></button></li>`).join("");
-const show = id => {
-  const w = widgets.find(x => x[0] === id);
-  $("file").textContent = `widgets/${id}/index.js`;
-  $("src").textContent = "export default " + w[3].toString();
-  document.querySelector("#code pre").scrollTop = 0;
-  for (const li of $("list").children) li.classList.toggle("on", li.dataset.id === id);
+/* Play scenes only while they are visible */
+const player = new IntersectionObserver(list => list.forEach(e => e.target.classList.toggle("run", e.isIntersecting)), { rootMargin: "80px" });
+document.querySelectorAll(".scene").forEach(s => player.observe(s));
+
+/* Small pictures */
+const r = (x, y, w, h, c = "g", q = 3) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${q}" class="${c}"/>`;
+const text = (x, y, w, n = 3) => Array.from({ length: n }, (_, i) => r(x, y + i * 12, i === n - 1 ? w * .6 : w, 5)).join("");
+const dot = (x, y, q, c) => `<circle cx="${x}" cy="${y}" r="${q}" class="${c}"/>`;
+const line = (d, c = "st") => `<path d="${d}" class="${c}"/>`;
+let photoAt = 0;
+const photo = (x, y, w, h) => `<svg x="${x}" y="${y}" width="${w}" height="${h}" class="ph"><image href="img/${["vase", "bottle", "cups", "bowl"][photoAt++ % 4]}.webp" width="100%" height="100%" preserveAspectRatio="xMidYMid slice"/></svg>`;
+const page = () => photo(18, 30, 74, 62) + text(106, 34, 88, 4);
+const art = {
+  bar: () => r(0, 0, 216, 20, "c m-y", 0) + r(74, 8, 68, 4, "w") + page(),
+  time: () => page() + `<g class="m-p">${[0, 1, 2].map(i => r(106 + i * 30, 78, 25, 25, "c3", 6)).join("")}</g>`,
+  stick: () => photo(18, 16, 180, 60) + `<g class="m-y">${r(18, 88, 180, 26, "c", 13)}${r(80, 99, 56, 4, "w")}</g>`,
+  zoom: () => `<svg x="18" y="16" width="110" height="100" class="ph"><image href="img/cups.webp" width="110" height="100" preserveAspectRatio="xMidYMid slice"/></svg>` + text(144, 24, 54, 4) + `<g class="m-s">${`<svg x="54" y="36" width="52" height="52" class="ph" style="border-radius:50%"><image href="img/cups.webp" x="-42" y="-62" width="150" height="150"/></svg>`}${line("M80 36a26 26 0 1 0 .1 0M99 82l16 16", "st nf")}</g>`,
+  pop: () => page() + `<g class="m-p">${r(52, 26, 112, 84, "pg", 10)}${r(52, 26, 112, 84, "st", 10)}${r(66, 42, 60, 7, "c")}${text(66, 58, 80, 2)}${r(66, 84, 44, 15, "c", 8)}</g>`,
+  prog: () => r(0, 0, 130, 7, "c m-x", 0) + r(40, 24, 100, 9) + text(40, 44, 136, 6),
+  toc: () => `<g class="m-y">${r(14, 20, 58, 92, "c", 8)}${[0, 1, 2, 3].map(i => r(24, 32 + i * 17, i % 2 ? 26 : 38, 5, "w")).join("")}</g>` + text(88, 24, 110, 7),
+  badge: () => r(18, 34, 130, 10) + text(18, 58, 180, 4) + `<g class="m-p">${r(18, 10, 74, 17, "c2", 9)}${r(38, 16, 42, 5, "w")}${dot(28, 18.500, 3.500, "w")}</g>`,
+  focus: () => r(18, 18, 180, 14) + r(18, 96, 180, 14) + `<g class="m-p">${r(10, 38, 196, 50, "st", 10)}${r(24, 50, 150, 6, "c")}${r(24, 62, 168, 6, "c")}${r(24, 74, 96, 6, "c")}</g>`,
+  share: () => text(24, 28, 168, 6) + r(24, 49, 120, 11, "c3", 3) + `<g class="m-p">${r(92, 14, 66, 24, "c", 8)}${line("M112 26h24M130 20l6 6-6 6", "st ww")}</g>`,
+  fab: c => page() + `<g class="m-p">${dot(184, 96, 19, c || "c2")}${line("M176 94h16M176 100h9", "st ww")}</g>`,
+  mode: () => `<path d="M108 0h96a12 12 0 0 1 12 12v116H108z" fill="#171a22"/>` + text(18, 36, 72, 5) + text(126, 36, 72, 5).replaceAll('class="g"', 'fill="#3a4050"') + `<g class="m-p">${dot(108, 64, 21, "c3")}<path d="M108 43a21 21 0 0 1 0 42z" fill="#5a6cff"/></g>`,
+  fade: () => [0, 1, 2].map(i => `<g opacity="${1 - i * .32}" class="m-y">${photo(18 + i * 62, 34 + i * 8, 54, 66)}</g>`).join(""),
+  slide: () => photo(18, 16, 180, 98) + `<g class="m-s"><path d="M26 16h70v98H26a8 8 0 0 1-8-8V24a8 8 0 0 1 8-8z" class="c4"/>${r(94, 16, 4, 98, "w", 0)}${dot(96, 65, 12, "w")}${line("M92 61l-4 4 4 4M100 61l4 4-4 4")}</g>`,
+  top: () => page() + `<g class="m-y">${dot(184, 94, 19, "c")}${line("M184 102V87M177 94l7-7 7 7", "st ww")}</g>`,
+  faq: () => [0, 1, 2].map(i => r(18, 18 + i * 34 + (i ? 0 : 0), 180, 26, i === 1 ? "c" : "g", 8) + line(`M180 ${28 + i * 34}l5 5 5-5`, i === 1 ? "st ww" : "st")).join("") + r(30, 62, 96, 5, "w"),
+  size: () => `<g fill="var(--blue)" font-family="Host Grotesk,sans-serif" font-weight="600"><text x="34" y="94" font-size="38">A</text><text x="78" y="94" font-size="84" class="m-p">A</text></g>`,
+  tour: () => page() + `<g class="m-s">${r(66, 58, 96, 44, "c", 10)}<path d="M84 60l8-12 8 12z" class="c"/>${r(78, 70, 62, 5, "w")}${[0, 1, 2].map(i => dot(82 + i * 11, 88, 3, "w")).join("")}</g>`,
+  find: () => r(18, 14, 180, 26, "st", 13) + `<g class="m-s">${r(46, 24, 46, 6, "c")}</g>` + dot(32, 27, 5, "st") + [0, 1, 2].map(i => photo(18 + i * 62, 54, 54, 58)).join(""),
+  calc: () => r(18, 14, 100, 100, "g", 9) + [0, 1, 2].map(i => r(30, 34 + i * 27, 76, 5, "w")).join("") + `<g class="m-s">${dot(58, 36.500, 9, "c")}${dot(48, 90.500, 9, "c")}</g>` + dot(82, 63.500, 9, "c") + `<text x="134" y="78" font-family="Host Grotesk,sans-serif" font-weight="600" font-size="36" fill="var(--blue)">$24</text>`,
+  tog: () => `<g>${r(58, 14, 100, 28, "g", 14)}<g class="m-s">${r(61, 17, 44, 22, "c", 11)}</g></g>` + [0, 1, 2].map(i => r(18 + i * 62, 56, 54, 56, "g", 8)).join(""),
+  snow: () => page() + [[30, 20], [70, 50], [110, 16], [150, 60], [186, 26], [48, 88], [128, 96], [170, 100], [92, 84]].map(([x, y], i) => `<g class="m-y">${dot(x, y, 3 + i % 3 * 1.500, "sn")}</g>`).join(""),
+  party: () => r(62, 50, 92, 40, "g", 8) + [[34, 28, 20], [66, 16, -30], [98, 30, 50], [136, 14, 10], [170, 32, -40], [24, 70, 60], [190, 72, 25], [44, 104, -20], [172, 106, 45], [112, 108, 80]].map(([x, y, a], i) => `<g class="m-y"><rect x="${x}" y="${y}" width="13" height="7" rx="2" transform="rotate(${a} ${x} ${y})" class="${["c", "c2", "c3", "c4"][i % 4]}"/></g>`).join(""),
+  egg: () => page() + `<g class="m-p"><path d="M108 24c20 0 32 30 32 50a32 32 0 0 1-64 0c0-20 12-50 32-50z" class="c3"/><path d="M77 66l10 8 10-8 11 8 11-8 10 8 10-8" class="st"/></g>`,
+  sign: () => page() + `<g class="m-y"><path d="M0 92h216v36H0z" fill="#ffd500"/>${[0, 1, 2, 3, 4, 5, 6].map(i => `<path d="M${i * 34 - 6} 128l18-36h15l-18 36z" fill="#16181d"/>`).join("")}</g>`,
 };
-const toggle = id => {
-  if (running[id]) { running[id](); delete running[id]; }
-  else {
-    const stop = new AbortController();
-    const remove = widgets.find(x => x[0] === id)[3]({ config: {}, signal: stop.signal });
-    running[id] = () => { stop.abort(); remove?.(); };
-  }
-  $("list").querySelector(`[data-id="${id}"] .sw`).setAttribute("aria-checked", !!running[id]);
+document.head.insertAdjacentHTML("beforeend", "<style>.mini .ww{stroke:#fff}.mini .st.nf{fill:none;stroke-width:4}.mini .ph{overflow:hidden;clip-path:inset(0 round 7px)}.mini .sn{fill:#8fa4ff}.mini rect.st,.mini circle.st{fill:var(--card)}</style>");
+const mini = k => `<div class="mini" aria-hidden="true"><svg viewBox="0 0 216 128"><defs><clipPath id="pg"><path d="M0 128V12A12 12 0 0 1 12 0h192a12 12 0 0 1 12 12v116z"/></clipPath></defs><path d="M0 128V12A12 12 0 0 1 12 0h192a12 12 0 0 1 12 12v116z" class="pg"/><g clip-path="url(#pg)">${art[k]()}</g></svg></div>`;
+
+/* Prompts */
+const ideas = {
+  "Shop": [["bar", "Show a free shipping bar at the top of product pages."], ["time", "Count down to Sunday at midnight, when our sale ends."], ["stick", "On phones, keep the Add to cart button in view while people scroll."], ["zoom", "Let shoppers zoom in on product photos."], ["pop", "Add a size guide that opens next to the size picker. Ask me for the sizes."]],
+  "Blog": [["prog", "Add a thin reading progress bar to blog posts."], ["toc", "Build a table of contents from the headings in each post."], ["badge", "Show how many minutes each post takes to read."], ["focus", "Add a focus mode that hides everything except the article."], ["share", "When someone selects a sentence, offer to copy a link to it."]],
+  "Contact": [["fab", "Add a WhatsApp button to service pages. Ask me for the number first."], ["badge", "Show whether we’re open right now. Ask me for our opening hours."], ["stick", "On phones, add a Call us button that stays at the bottom."], ["share", "Let people copy our email address with one click."], ["fab", "Add a Get directions button that opens our address in the visitor’s map app."]],
+  "News": [["bar", "Announce something in a bar that people can close. Ask me for the text."], ["pop", "Show a welcome offer after 30 seconds, once per visit."], ["time", "Count down to our next event. Ask me for the date."], ["badge", "Show our holiday hours, and hide the notice when the holidays are over."], ["fab", "Add a What’s new button that opens a short list of updates I give you."]],
+  "Design": [["mode", "Add a dark mode in our own colors and remember what the visitor chose."], ["fade", "Fade sections in gently as people scroll. Respect reduced motion."], ["slide", "Turn the before and after photos into a slider people can drag."], ["top", "Add a Back to top button on long pages."], ["zoom", "Open gallery photos full screen, with arrows to browse."]],
+  "Help": [["faq", "Turn our long help page into questions that open and close."], ["size", "Add a button that makes the text bigger."], ["tour", "Give first-time visitors a three-step tour of the home page."], ["find", "Add a search box that filters the list on this page."], ["tour", "Explain difficult words when someone points at or taps them. Ask me which ones."]],
+  "Pricing": [["calc", "Let visitors estimate their monthly price from our pricing table."], ["tog", "Add a switch between monthly and yearly prices."], ["pop", "Ask three questions and suggest the plan that fits."], ["find", "Highlight the differences between two plans side by side."], ["calc", "Add a calculator for how many hours our product saves. Ask me for the formula."]],
+  "Fun": [["snow", "Let it snow softly in December. Respect reduced motion."], ["party", "Throw confetti on the thank-you page."], ["egg", "Hide a tiny surprise for people who type our name."], ["sign", "Make the site look like 1999 for one day, on April 1."], ["party", "Celebrate our birthday with balloons. Ask me for the date."]],
 };
-$("list").addEventListener("click", e => {
-  const id = e.target.closest("li")?.dataset.id;
-  if (!id || !e.target.closest("button")) return;
-  show(id);
-  if (e.target.closest(".sw")) toggle(id);
+const apps = {
+  "Claude": ["Claude desktop app", p => "claude://code/new?q=" + p],
+  "Claude Code": ["Claude Code in your terminal", p => "claude-cli://open?q=" + p],
+  "Codex": ["Codex app", p => "codex://new?prompt=" + p],
+  "Grok Build": ["Grok Build link page (formerly Cursor)", p => "https://cursor.com/link/prompt?text=" + p],
+};
+let app = apps[keep.get("wm-app")] ? keep.get("wm-app") : "Claude", cat = "Shop", mine = "";
+const address = () => {
+  const v = $("url").value.trim(); if (!v) return null;
+  try { const u = new URL(/^https?:\/\//i.test(v) ? v : "https://" + v); return u.hostname.includes(".") ? u.origin : null; } catch { return null; }
+};
+const prompt = want => `Run \`npx -y webmasterjs guide\` and follow it. ${address() ? `My site is ${address()}.` : "Ask me for my site’s address."} ${want}`;
+const wanted = i => i < 5 ? ideas[cat][i][1] : $("own")?.value.trim();
+const icon = `<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="9.500" height="9.500" rx="2.500"/><path d="M12 6V4.500A2 2 0 0 0 10 2.500H4.500a2 2 0 0 0-2 2V10a2 2 0 0 0 2 2H6"/></svg>`;
+const act = i => `<div class="do"><a class="btn small run" data-i="${i}" href="#ideas">Open in ${app}</a><button type="button" class="btn small copy" data-c="${i}" aria-label="Copy prompt" title="Copy prompt">${icon}</button></div>`;
+const drawIdeas = () => {
+  $("ai").innerHTML = Object.keys(apps).map(k => `<button type="button" aria-pressed="${k === app}">${k}</button>`).join("");
+  $("hint").textContent = RELEASED ? `Opens the ${apps[app][0]} with the prompt filled in. Read it, then press Enter.` : "Coming soon. The buttons already open your app, but the prompts only work once Webmaster.js is released.";
+  $("cats").innerHTML = Object.keys(ideas).map(k => `<button type="button" role="tab" aria-selected="${k === cat}">${k}</button>`).join("");
+  $("cards").innerHTML = ideas[cat].map(([k, t], i) => `<article class="idea" style="--i:${i}">${mini(k)}<p>${t}</p>${act(i)}</article>`).join("") +
+    `<article class="idea" style="--i:5"><textarea id="own" aria-label="Your own request" placeholder="Or describe your own…"></textarea>${act(5)}</article>`;
+  $("own").value = mine;
+};
+let toastTimer;
+const toast = t => { $("toast").textContent = t; $("toast").classList.add("on"); clearTimeout(toastTimer); toastTimer = setTimeout(() => $("toast").classList.remove("on"), 5200); };
+const copy = async t => { try { await navigator.clipboard.writeText(t); return true; } catch { return false; } };
+$("ai").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; app = b.textContent; keep.set("wm-app", app); drawIdeas(); $("ai").querySelector("[aria-pressed=true]").focus({ preventScroll: true }); });
+$("cats").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; cat = b.textContent; const x = $("cats").scrollLeft; drawIdeas(); $("cats").scrollLeft = x; $("cats").querySelector("[aria-selected=true]").focus({ preventScroll: true }); });
+$("cards").addEventListener("input", e => { if (e.target.id === "own") mine = e.target.value; });
+$("url").addEventListener("change", () => keep.set("wm-url", $("url").value));
+$("url").value = keep.get("wm-url") || "";
+$("cards").addEventListener("click", e => {
+  const b = e.target.closest("[data-i],[data-c]"); if (!b) return;
+  const want = wanted(b.dataset.i ?? b.dataset.c);
+  if (!want) { e.preventDefault(); $("own").focus(); return toast("Describe what you want first."); }
+  const full = prompt(want);
+  if (b.dataset.i) b.href = apps[app][1](encodeURIComponent(full));
+  copy(full).then(ok => toast(b.dataset.i
+    ? `Opening ${app}. Press Enter there to start.` + (ok ? ` If nothing opened, paste the prompt. It’s copied.` : "")
+    : ok ? "Prompt copied. Paste it into your AI app." : full));
 });
-toggle("reading-progress");
-show("reading-progress");
+drawIdeas();
 
-/* Shop demo */
-const features = {
-  bar: { file: "shipping-bar", ask: "Add a free shipping bar to product pages", done: "It sits above your header, in your shop’s green.", more: "Make it black and thinner", fixed: "Now black and about half the height." },
-  time: { file: "sale-countdown", ask: "Count down to the end of the sale on Sunday", done: "It counts to Sunday at midnight and is gone after that.", more: "Move it under the price", fixed: "Moved. It’s a small label under the price now." },
-  cart: { file: "cart-progress", ask: "Show how much is left until free shipping", done: "It reads the total from your cart. Add a vase to see it move.", more: "Thank them when they reach it", fixed: "It now says so once the cart passes $50. Try adding a vase." },
+/* Switches */
+const widgets = { "Reading progress": ["prog", readingProgress], "Dark mode": ["mode", darkMode], "Table of contents": ["toc", tableOfContents], "Focus mode": ["focus", focusMode], "Snow": ["snow", snow], "Under construction": ["sign", underConstruction] };
+const running = {};
+$("tiles").innerHTML = Object.entries(widgets).map(([n, [k]]) => `<button type="button" class="tile" role="switch" aria-checked="false" data-w="${n}">${mini(k)}<span class="ft"><b>${n}</b><span class="sw"></span></span></button>`).join("");
+$("tiles").addEventListener("click", e => {
+  const t = e.target.closest(".tile"); if (!t) return; const n = t.dataset.w;
+  if (running[n]) { running[n](); delete running[n]; }
+  else { const stop = new AbortController(), remove = widgets[n][1]({ config: {}, signal: stop.signal }); running[n] = () => { stop.abort(); remove?.(); }; }
+  t.classList.toggle("on", !!running[n]); t.setAttribute("aria-checked", !!running[n]);
+});
+
+/* Demo shop */
+const goods = [["vase", "Harvest vase", 38], ["bottle", "Pine bottle", 44], ["cups", "Morning cups", 29], ["bowl", "Low bowls", 52]];
+const f = {
+  bar: { ask: "Add a free shipping bar", name: "Shipping bar", did: "It matches the green of your bottles.", more: "Make it black and thinner", fixed: "Black now, and about half as tall." },
+  time: { ask: "Count down to the end of our sale", name: "Countdown", did: "It runs until Sunday at midnight.", more: "Move it onto the photo", fixed: "It’s a small label on the photo now." },
+  fab: { ask: "Let visitors ask us a question", name: "Question button", did: "It stays in the corner of the photo.", more: "Just an icon, please", fixed: "Smaller, with only a question mark." },
 };
-const live = { bar: 0, time: 0, cart: 0 }, draft = { bar: 1, time: 0, cart: 0 }, drawn = [{}, {}], items = [1, 1];
-let now = "bar", talk = [["you", features.bar.ask], ["ai", `<b>Draft v1 is ready.</b> ${features.bar.done} Only you can see it.`]], undone = false;
-
+const live = { bar: 0, time: 0, fab: 0 }, draft = { bar: 1, time: 0, fab: 0 };
+let now = "bar", view = "mine", shown = {}, busy = 0, line1 = "Your shipping bar is ready to look at.", line2 = f.bar.did;
 const left = () => {
   const end = new Date(); end.setDate(end.getDate() + (7 - end.getDay()) % 7 + 1); end.setHours(0, 0, 0, 0);
-  let s = Math.floor((end - Date.now()) / 1000);
-  const two = n => String(n).padStart(2, "0"), d = Math.floor(s / 86400); s %= 86400;
+  let s = Math.max(0, Math.floor((end - Date.now()) / 1000)); const two = n => String(n).padStart(2, "0"), d = Math.floor(s / 86400); s %= 86400;
   return `${d ? d + "d " : ""}${two(Math.floor(s / 3600))}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`;
 };
-const vase = `<svg viewBox="0 0 300 240" preserveAspectRatio="xMidYMax slice" role="img" aria-label="A clay vase with three stems on a table"><defs><linearGradient id="gN" x1="0" x2="1"><stop stop-color="#d9794a"/><stop offset="1" stop-color="#b9532c"/></linearGradient></defs><path fill="#f0c9a0" d="M0 0h300v240H0z"/><circle cx="212" cy="82" r="52" fill="#f8dfbb"/><path fill="#a9512f" d="M0 196h300v44H0z"/><path fill="#8c3a1f" d="M150 206h118l24 14H168z" opacity=".55"/><g fill="none" stroke="#4d5a34" stroke-width="3" stroke-linecap="round"><path d="M148 100C146 70 130 52 112 34M150 100c2-34 4-54 2-82M152 100c4-26 18-44 40-54"/></g><g fill="#6d7d47"><path d="M112 34c-16-2-22 6-24 16 14 2 22-4 24-16zM131 58c-16 2-20 12-20 20 12 0 20-8 20-20zM152 18c-10 8-10 20-4 28 8-6 10-18 4-28zM192 46c14-8 24-2 30 6-10 8-24 6-30-6zM170 64c4-14 14-18 24-16-2 12-12 18-24 16z"/></g><path fill="url(#gN)" d="M132 98h36c0 18-2 22 12 38 18 20 16 50-6 70h-48c-22-20-24-50-6-70 14-16 12-20 12-38z"/><path fill="#8c3a1f" d="M158 98h10c0 18-2 22 12 38 18 20 16 50-6 70h-22c26-22 30-52 14-74-8-12-8-20-8-34z" opacity=".5"/><path fill="#fbe9d0" d="M114 156c22 8 50 8 72 0l1 9c-24 8-50 8-74 0z"/><ellipse cx="150" cy="98" rx="18" ry="4.5" fill="#6b2a15"/></svg>`;
-
-const paint = (n, v) => {
-  const total = items[n] * 38, over = total >= 50, was = drawn[n];
-  const cls = k => (was[k] !== undefined && was[k] !== v[k] ? " new" : "") + " v" + v[k];
-  const time = `<div class="w-time${cls("time")}">Sale ends in <span data-left>${left()}</span></div>`;
-  const cartText = !over ? `$${50 - total} left until free shipping` : v.cart === 2 ? "Thank you! Your shipping is free." : "$0 left until free shipping";
-  $("s" + n).innerHTML =
-    (v.bar ? `<div class="w-bar${cls("bar")}">Free shipping over $50</div>` : "") +
-    (v.time === 1 ? time : "") +
-    `<header><b>Oak & Clay</b><span>Cart $${total}</span></header>` +
-    (v.cart ? `<div class="w-cart${cls("cart")}">${cartText}<i style="--p:${Math.min(100, total * 2)}%"></i></div>` : "") +
-    vase.replaceAll("gN", "g" + n) +
-    `<div class="buy"><b>Harvest vase</b><span>$38</span>${v.time === 2 ? time : ""}<button type="button" data-add="${n}">Add to cart</button></div>`;
-  drawn[n] = { ...v };
+const paint = () => {
+  const v = view === "mine" ? Object.fromEntries(Object.keys(live).map(k => [k, draft[k] || live[k]])) : live;
+  const c = (k, how) => `v${v[k]} ${shown[k] !== v[k] && Object.keys(shown).length ? how : ""}`;
+  $("shop").classList.toggle("mine", view === "mine");
+  $("shop").innerHTML = `<div>${v.bar ? `<div class="sbar ${c("bar", "grow")}"><span>Free shipping over $50</span></div>` : ""}<nav><b>Oak & Clay</b><span>Shop</span><span>Story</span><span>Visit</span><i>Bag 1</i></nav>${v.time === 1 ? `<div class="stime ${c("time", "grow")}"><span>Fall sale ends in <span data-left>${left()}</span></span></div>` : ""}<div class="cover"><img src="img/shop.webp" alt="Handmade vases, a bowl and cups in warm light"><strong>Made slowly,<br>used daily</strong><em>Shop the fall set</em>${v.time === 2 ? `<div class="stime ${c("time", "pop")}"><span>Sale ends in <span data-left>${left()}</span></span></div>` : ""}${v.fab ? `<div class="sfab ${c("fab", "pop")}"><span>${v.fab === 2 ? "?" : "Ask us a question"}</span></div>` : ""}</div><ul>${goods.map(([i, n, p]) => `<li><img src="img/${i}.webp" alt=""><b>${n}</b><span>$${p}</span></li>`).join("")}</ul></div>`;
+  shown = { ...v };
+  $("mine").setAttribute("aria-selected", view === "mine"); $("theirs").setAttribute("aria-selected", view !== "mine");
 };
-const seen = () => Object.fromEntries(Object.keys(live).map(k => [k, draft[k] || live[k]]));
-const render = () => {
-  paint(0, seen()); paint(1, live);
-  const drafts = Object.values(draft).filter(Boolean).length;
-  $("t0").textContent = drafts ? "Draft" : "Same as live";
-  $("t1").textContent = "Live";
-  $("log").innerHTML = talk.map(([who, text]) => `<p class="${who}">${text}</p>`).join("");
-  $("log").scrollTop = 1e6;
-  const f = features[now], d = draft[now], l = live[now];
-  const b = (act, text, c = "") => `<button type="button" class="${c}" data-act="${act}">${text}</button>`;
-  $("ok").innerHTML = d
-    ? `<p>Everyone who opens /products/* will get <b>${f.file} v${d}</b></p><div>${b("publish", `Publish v${d}`, "go")}${d === 1 ? b("more", f.more) : ""}</div>`
-    : l
-      ? `<p><b>${f.file} v${l}</b> is live on /products/*</p><div>${l === 2 ? b("back", "Roll back to v1") : b("more", undone ? "Draft v2 again" : f.more)}${b("off", "Switch off")}</div>`
-      : `<p><b>${f.file}</b> is off. Visitors see the shop as it was.</p><div>${b("again", "Draft it again")}</div>`;
-  $("asks").innerHTML = "<span>Ask for something</span>" + Object.entries(features).map(([k, x]) => `<button type="button" data-ask="${k}" aria-pressed="${k === now}">${x.ask}</button>`).join("");
+const controls = () => {
+  const d = draft[now], l = live[now], b = (a, t, c = "") => `<button type="button" class="btn small ${c}" data-a="${a}">${t}</button>`;
+  $("msg").innerHTML = `${line1}<small>${line2}</small>`; $("dock").classList.toggle("busy", !!busy);
+  $("acts").innerHTML = busy ? "" : d ? (d === 1 ? b("more", f[now].more) : "") + b("publish", "Publish", "go") : l ? b(l === 2 ? "back" : "more", l === 2 ? "Go back to v1" : f[now].more) + b("off", "Switch off") : b("again", "Bring it back");
+  $("asks").innerHTML = Object.entries(f).map(([k, x]) => `<button type="button" data-k="${k}" aria-pressed="${k === now}" ${busy ? "disabled" : ""}>${x.ask}</button>`).join("");
 };
-const say = (you, ai) => { talk = [...talk, ["you", you], ["ai", ai]].slice(-12); };
+const tell = (a, b) => { line1 = a; line2 = b; };
+const work = (said, then) => {
+  if (calm.matches) { then(); paint(); return controls(); }
+  let n = 0; busy = 1; tell("", ""); controls();
+  const t = setInterval(() => {
+    $("msg").textContent = `“${said.slice(0, ++n)}”`;
+    if (n < said.length) return;
+    clearInterval(t); $("msg").innerHTML = `“${said}”<small>Working on it…</small>`;
+    setTimeout(() => { busy = 0; then(); paint(); controls(); }, 750);
+  }, 22);
+};
 $("asks").addEventListener("click", e => {
-  const k = e.target.dataset.ask; if (!k || k === now) return;
-  now = k; undone = false;
-  if (!live[k] && !draft[k]) { draft[k] = 1; say(features[k].ask, `<b>Draft v1 is ready.</b> ${features[k].done} Only you can see it.`); }
-  render(); $("asks").querySelector(`[data-ask="${k}"]`).focus({ preventScroll: true });
+  const k = e.target.closest("button")?.dataset.k; if (!k || busy || k === now) return; now = k; view = "mine";
+  if (live[k] || draft[k]) { tell(`${f[k].name}, ${draft[k] ? "still a draft" : "live"}.`, draft[k] ? "Only you can see it." : "Every visitor sees it."); paint(); return controls(); }
+  work(f[k].ask, () => { draft[k] = 1; tell(`${f[k].name} is ready to look at.`, f[k].did); });
 });
-$("ok").addEventListener("click", e => {
-  const act = e.target.dataset.act, f = features[now]; if (!act) return;
-  if (act === "publish") { live[now] = draft[now]; draft[now] = 0; undone = false; say("Publish it", `<b>v${live[now]} is live.</b> Visitors get it the next time they load a product page.`); }
-  if (act === "more") { draft[now] = 2; say(f.more, `<b>Draft v2 is ready.</b> ${f.fixed}${live[now] ? " Visitors still see v1." : ""}`); }
-  if (act === "back") { live[now] = 1; undone = true; say("Go back to the old one", "<b>v1 is live again.</b> Nothing else on the site changed."); }
-  if (act === "off") { live[now] = 0; say("Switch it off", "<b>It’s off.</b> The files are kept, so you can bring it back."); }
-  if (act === "again") { draft[now] = 1; undone = false; say("Bring it back as a draft", "<b>Draft v1 is ready.</b> Only you can see it."); }
-  render(); $("ok").querySelector("button")?.focus({ preventScroll: true });
+$("acts").addEventListener("click", e => {
+  const a = e.target.closest("button")?.dataset.a; if (!a || busy) return;
+  if (a === "more") { view = "mine"; return work(f[now].more, () => { draft[now] = 2; tell("Changed. Have another look.", f[now].fixed + (live[now] ? " Visitors still see v1." : "")); }); }
+  if (a === "publish") { live[now] = draft[now]; draft[now] = 0; view = "theirs"; shown = view === "theirs" ? { ...shown, [now]: 0 } : shown; tell("It’s live.", "This is what every visitor sees now."); }
+  if (a === "back") { live[now] = 1; view = "theirs"; tell("Version 1 is back.", "Nothing else on the shop changed."); }
+  if (a === "off") { live[now] = 0; view = "theirs"; tell("Switched off.", "It’s kept, so you can bring it back."); }
+  if (a === "again") { draft[now] = 1; view = "mine"; tell(`${f[now].name} is a draft again.`, "Only you can see it."); }
+  paint(); controls();
 });
-$("views").addEventListener("click", e => {
-  const n = e.target.dataset.add; if (n === undefined) return;
-  items[n] = items[n] > 2 ? 1 : items[n] + 1; paint(+n, +n ? live : seen());
-  $("s" + n).querySelector("button").focus({ preventScroll: true });
-});
+$("seg").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; view = b.id; paint(); });
 setInterval(() => document.querySelectorAll("[data-left]").forEach(x => x.textContent = left()), 1000);
-render();
-
-/* Copy buttons */
-document.addEventListener("click", async e => {
-  const box = e.target.closest(".cmd button"); if (!box) return;
-  const code = box.previousElementSibling;
-  try { await navigator.clipboard.writeText(code.textContent); box.textContent = "Copied"; }
-  catch { getSelection().selectAllChildren(code); box.textContent = "Selected"; }
-  setTimeout(() => box.textContent = "Copy", 1600);
-});
+paint(); controls();
 }
 </script>
 </body>

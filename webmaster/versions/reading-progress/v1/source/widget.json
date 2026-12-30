@@ -1,0 +1,5 @@
+{
+  "description": "A thin bar at the top of the home page that shows how far you have scrolled",
+  "paths": ["/"],
+  "config": { "color": "#1f35ff", "darkColor": "#5c8bff", "height": 3 }
+}

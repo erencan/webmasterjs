@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "siteId": "e6e9d43b46a8",
+  "origin": "https://webmasterjs.com",
+  "exclude": [
+    "*/checkout*",
+    "*/payment*",
+    "*/login*",
+    "*/signin*",
+    "*/account*",
+    "*/admin*",
+    "*/odeme*",
+    "*/giris*",
+    "*/hesap*"
+  ],
+  "publicKey": "BHJ99Kxdwdb8byKv28KUZ1IkAxA0vIN9vdyZLlEkO202XqaDzU4ZS/hivTnL8WM+E8F2PRmJmMZ4n5TkzPhh+fI=",
+  "target": {
+    "type": "managed",
+    "api": "https://api.webmasterjs.com",
+    "publicUrl": "https://cdn.webmasterjs.com/"
+  }
+}

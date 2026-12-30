@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://webmasterjs.com"><img src="https://raw.githubusercontent.com/erencan/webmasterjs/main/.github/readme/banner.webp" width="100%" alt="Webmaster.js: Your AI is now your webmaster. Ask for a feature, try it on your own site. Nothing goes live until you say yes."></a>
+  <a href="https://webmasterjs.com"><img src="https://raw.githubusercontent.com/erencan/webmasterjs/main/.github/readme/banner.webp" width="100%" alt="Webmaster.js: One script. Endless features. No redeploys. Turn your AI into your webmaster."></a>
 </p>
 
 <p align="center">

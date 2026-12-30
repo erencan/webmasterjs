@@ -74,6 +74,7 @@ code, pre { font: 13px/1.65 var(--code); letter-spacing: 0; }
 
 button, .button {
   display: inline-flex;
+  flex: none;
   align-items: center;
   justify-content: center;
   min-height: 44px;

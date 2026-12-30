@@ -18,8 +18,6 @@ features go live without a deploy, and you can undo each one.
 
 It is free, open source and needs no account.
 
-> **Not on npm yet.** The first release is being prepared, so the commands below do not work until then.
-
 ## Start with one prompt
 
 Paste this into an AI coding tool that can run commands on your computer, such as Claude Code, Codex or

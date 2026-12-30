@@ -29,6 +29,9 @@ Two optional rules in the dashboard keep costs down:
 
 `site/` is the page at webmasterjs.com. It has no build step. `npm run deploy:site` uploads it.
 
+`terms.html`, `privacy.html` and `report.html` describe what this service does: limits, what is stored,
+log retention, takedowns. Change them, and their date, together with the code.
+
 ## Limits
 
 Per site: 5 MB, 512 KB per file, 200 uploads a day, 40 widgets. Limits are in `worker.ts`. For the

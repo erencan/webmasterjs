@@ -2,7 +2,7 @@ import { Browser } from "./browser.ts";
 import { generateKey, type SiteKey } from "./keys.ts";
 import { matchesPath, siteBase } from "./manifest.ts";
 import { UserError, type Project } from "./project.ts";
-import { sign, type Plan } from "./publish.ts";
+import { bundledLoader, scriptTag, sign, type Plan } from "./publish.ts";
 
 const LOAD_TIMEOUT = 30_000;
 const TYPES: Record<string, string> = {
@@ -33,6 +33,8 @@ export interface PreviewResult {
   /** "mounted", "failed: ...", or why it did not run. */
   widget: string;
   messages: string[];
+  /** False when the site does not have the script tag yet and the preview added it. */
+  tagOnPage: boolean;
   desktop: string;
   phone: string;
 }
@@ -48,12 +50,16 @@ export class Preview {
   private plan: Plan | null = null;
   private manifest: Buffer = Buffer.alloc(0);
   private key: SiteKey | null = null;
+  private loader = { url: "", body: Buffer.alloc(0) };
   private messages: string[] = [];
   private queue: Promise<unknown> = Promise.resolve();
   private project: Project;
 
-  constructor(project: Project) {
+  private headless: boolean;
+
+  constructor(project: Project, hidden = headless()) {
     this.project = project;
+    this.headless = hidden;
   }
 
   show(plan: Plan, path: string): Promise<PreviewResult> {
@@ -72,6 +78,7 @@ export class Preview {
     }
     // Signed with a throwaway key that only the preview browser trusts, so a
     // draft never exists as a validly signed release.
+    this.loader = await bundledLoader(this.project);
     this.key ??= await generateKey(this.project.config.siteId);
     this.manifest = await sign(plan.manifest, this.key, Date.now());
     this.plan = plan;
@@ -85,6 +92,18 @@ export class Preview {
     if (errorText) throw new UserError(`Could not open ${url}: ${errorText}`);
     await loaded;
 
+    // People see the draft before they touch their site, so stand in for a missing tag.
+    const tagOnPage = await browser.evaluate<boolean>(
+      `((site, html) => {
+        if (window.__webmaster?.sites?.[site] || document.querySelector('script[data-site="' + site + '"]')) return true;
+        const tag = document.createElement("script");
+        const parsed = new DOMParser().parseFromString(html, "text/html").querySelector("script");
+        for (const { name, value } of parsed.attributes) tag.setAttribute(name, value);
+        document.head.append(tag);
+        return false;
+      })(${JSON.stringify(this.project.config.siteId)}, ${JSON.stringify(await scriptTag(this.project))})`,
+      page,
+    );
     const widget = await browser.evaluate<string>(
       `(async (site, id) => {
         for (let i = 0; i < 50; i++) {
@@ -94,7 +113,7 @@ export class Preview {
         }
         return window.__webmaster?.sites?.[site]
           ? "did not start"
-          : "the Webmaster.js script tag is not on this page";
+          : "the Webmaster.js loader could not start on this page, see the messages";
       })(${JSON.stringify(this.project.config.siteId)}, ${JSON.stringify(plan.widgetId)})`,
       page,
     );
@@ -105,12 +124,12 @@ export class Preview {
     await new Promise((done) => setTimeout(done, 250));
     const phone = await browser.screenshot(page);
     await browser.send("Emulation.clearDeviceMetricsOverride", {}, page);
-    return { url, widget, messages: this.messages.slice(0, 20), desktop, phone };
+    return { url, widget, tagOnPage, messages: this.messages.slice(0, 20), desktop, phone };
   }
 
   private async ensureBrowser(): Promise<Browser> {
     if (this.browser && !this.browser.closed && this.page) return this.browser;
-    const browser = await Browser.launch({ headless: headless() });
+    const browser = await Browser.launch({ headless: this.headless });
     this.browser = browser;
     this.page = "";
     const base = siteBase(this.project.config.target.publicUrl, this.project.config.siteId);
@@ -138,7 +157,7 @@ export class Preview {
       browser.on("Target.attachedToTarget", ({ sessionId, targetInfo }) => {
         void (async () => {
           if (targetInfo.type === "page") {
-            await browser.send("Fetch.enable", { patterns: [{ urlPattern: `${base}*` }] }, sessionId);
+            await browser.send("Fetch.enable", { patterns: [{ urlPattern: `${base}*` }, { urlPattern: this.loader.url }] }, sessionId);
             await browser.send("Page.enable", {}, sessionId);
             await browser.send(
               "Page.addScriptToEvaluateOnNewDocument",
@@ -163,22 +182,29 @@ export class Preview {
 
   private answer(url: string, base: string) {
     const { plan } = this;
-    if (!plan || !url.startsWith(base)) return null;
+    if (!plan || (url !== this.loader.url && !url.startsWith(base))) return null;
     const path = url.slice(base.length);
     const body =
-      path === "manifest.json"
+      url === this.loader.url
+        ? this.loader.body
+      : path === "manifest.json"
         ? this.manifest
         : plan.files.get(`sites/${this.project.config.siteId}/${path}`);
     if (!body) return null;
     return {
       responseCode: 200,
       responseHeaders: [
-        { name: "content-type", value: TYPES[path.split(".").pop()!] ?? "application/octet-stream" },
+        { name: "content-type", value: TYPES[url.split(".").pop()!] ?? "application/octet-stream" },
         { name: "access-control-allow-origin", value: "*" },
         { name: "cache-control", value: "no-store" },
       ],
       body: body.toString("base64"),
     };
+  }
+
+  /** False once the person has closed the preview window. */
+  get isOpen() {
+    return this.browser !== null && !this.browser.closed && this.page !== "";
   }
 
   async close() {

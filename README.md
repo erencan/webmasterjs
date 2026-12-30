@@ -41,6 +41,21 @@ node dist/cli.js studio --dir examples/store/webmaster
 Everything also works without an AI. Edit the files in `examples/store/webmaster/widgets` and run
 `node dist/cli.js --help` for the commands.
 
+## Set up with one prompt
+
+Once the package is on npm, this is all a site owner has to do. Paste it into an AI coding tool that
+can run commands on your computer, such as Claude Code, Codex or Cursor:
+
+> Run `npx -y webmasterjs guide` and follow it. My site is https://example.com. Add a thin reading
+> progress bar to blog posts.
+
+The AI sets up the project, looks at the site, writes the widget and shows a preview, even before the
+script tag is on the site. It adds the tag if it has the site's code, otherwise it gives you the tag
+to paste. Publishing opens a page in your browser, and only your click there puts it live. A chat
+that cannot run commands, like claude.ai or ChatGPT in the browser, cannot do this.
+
+From a clone, use `node dist/cli.js guide` instead.
+
 ## Writing a widget
 
 A widget is a folder in `widgets/` with `widget.json`, `index.js` (or `index.ts`) and an optional
@@ -102,7 +117,8 @@ with `webmasterjs key new`, but then the script tag on your site has to be repla
 - **A widget has full access to the pages it runs on**, including form fields. Read what you approve.
 - `exclude` in `webmaster.json` lists pages where nothing runs. Checkout, login and admin paths are
   excluded by default. The safest choice is not to add the script tag to those pages at all.
-- Only a person can publish: with a click in the panel, or by typing `yes` in a terminal. What goes
+- Only a person can publish: with a click in the panel, or by typing `yes` in a terminal. A
+  command run without a terminal opens the panel instead. What goes
   live is exactly what was shown, even if the draft changes meanwhile. The AI never receives the
   panel's sign-in link. This stops accidents and misled AIs. It cannot stop a program that already
   controls your computer.

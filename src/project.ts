@@ -138,7 +138,8 @@ export class Project {
         : new FolderTarget(resolve(dir, target.dir));
   }
 
-  static async open(dir: string): Promise<Project> {
+  static async open(folder: string): Promise<Project> {
+    const dir = resolve(folder);
     const file = join(dir, CONFIG_FILE);
     if (!existsSync(file)) {
       throw new UserError(`No ${CONFIG_FILE} in ${dir}. Run "webmasterjs init" first.`);

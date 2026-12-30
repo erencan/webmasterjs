@@ -64,6 +64,7 @@ Run it from the folder of the website's code if you have it, otherwise from a ne
    <head>. Then check:
    doctor --dir webmaster
    The script tag and the loader must be ok before the first publish.
+   Right after a deploy the old page can still be served: wait two minutes and check again.
 
 6. Publish.
    publish <name> --dir webmaster

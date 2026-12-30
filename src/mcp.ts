@@ -103,11 +103,15 @@ export function serveMcp(project: Project, mcpCommand: string): void {
       "preview_draft",
       {
         description: "Show the draft on the real site in a separate browser window the person can try. Returns desktop and phone screenshots so you can check it too.",
-        inputSchema: z.object({ id, path }),
+        inputSchema: z.object({
+          id,
+          path,
+          scroll: z.number().min(0).max(100).default(0).describe("How far down the page the screenshots are taken, in percent"),
+        }),
       },
-      ({ id, path }) =>
+      ({ id, path, scroll }) =>
         answer(async () => {
-          const { desktop, phone, ...result } = await bench.showDraft(id, path);
+          const { desktop, phone, ...result } = await bench.showDraft(id, path, scroll);
           return [text(result), image(desktop), image(phone)];
         }),
     );

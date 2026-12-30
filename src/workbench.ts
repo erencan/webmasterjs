@@ -189,8 +189,8 @@ export class Workbench {
     if (request.state === "waiting") request.state = "declined";
   }
 
-  async showDraft(id: string, path: string): Promise<PreviewResult> {
-    return this.preview.show(await planPreview(this.project, id), path);
+  async showDraft(id: string, path: string, scroll = 0): Promise<PreviewResult> {
+    return this.preview.show(await planPreview(this.project, id), path, scroll);
   }
 
   async showRequest(digest: string, path: string): Promise<PreviewResult> {

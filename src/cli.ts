@@ -41,7 +41,7 @@ const HELP = `Webmaster.js ${VERSION}
   webmasterjs rollback <widget> [--version <n>]
   webmasterjs studio       Open the local panel
   webmasterjs inspect --path <page>
-  webmasterjs preview <widget> --path <page> [--open]
+  webmasterjs preview <widget> --path <page> [--open] [--scroll <percent>]
   webmasterjs mcp          Serve the MCP tools over stdio
   webmasterjs doctor       Check what visitors can reach
   webmasterjs tag          Print the script tag
@@ -79,6 +79,7 @@ async function main() {
       version: { type: "string" },
       path: { type: "string" },
       open: { type: "boolean" },
+      scroll: { type: "string", default: "0" },
       help: { type: "boolean", short: "h" },
     },
   });
@@ -119,7 +120,7 @@ async function main() {
     } else {
       console.log(`Add this tag to your site once:\n\n  ${await installLoader(project)}\n`);
     }
-    console.log('Then run "webmasterjs key backup <file>" and keep that file somewhere safe.');
+    console.log('After your first publish, run "webmasterjs key backup <file>" and keep that file somewhere safe.');
     return;
   }
 
@@ -165,7 +166,7 @@ async function main() {
     case "inspect":
       return inspect(project, values.path);
     case "preview":
-      return preview(project, widget(), values.path, values.open);
+      return preview(project, widget(), values.path, Number(values.scroll), values.open);
     case "doctor": {
       const checks = await checkInstall(project);
       for (const { ok, name, detail } of checks) console.log(`${ok ? "ok  " : "FAIL"}  ${name}: ${detail}`);
@@ -288,12 +289,13 @@ async function inspect(project: Project, path?: string) {
   console.log(JSON.stringify(page));
 }
 
-async function preview(project: Project, id: string, path?: string, open = process.stdout.isTTY) {
+async function preview(project: Project, id: string, path?: string, scroll = 0, open = process.stdout.isTTY) {
   if (!path) throw new UserError("preview needs --path, for example --path /products/vase");
+  if (!(scroll >= 0 && scroll <= 100)) throw new UserError("--scroll must be a number from 0 to 100");
   const window = new Preview(project, open ? undefined : true);
   process.once("SIGINT", () => window.close());
   try {
-    const result = await window.show(await planPreview(project, id), path);
+    const result = await window.show(await planPreview(project, id), path, scroll);
     await report(project, id, result);
     if (!open) return;
     console.log("Waiting until the preview window is closed.");

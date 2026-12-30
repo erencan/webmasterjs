@@ -62,13 +62,13 @@ export class Preview {
     this.headless = hidden;
   }
 
-  show(plan: Plan, path: string): Promise<PreviewResult> {
-    const run = this.queue.then(() => this.open(plan, path));
+  show(plan: Plan, path: string, scroll = 0): Promise<PreviewResult> {
+    const run = this.queue.then(() => this.open(plan, path, scroll));
     this.queue = run.catch(() => {});
     return run;
   }
 
-  private async open(plan: Plan, path: string): Promise<PreviewResult> {
+  private async open(plan: Plan, path: string, scroll: number): Promise<PreviewResult> {
     const url = pageUrl(this.project, path);
     const { pathname } = new URL(url);
     if (!matchesPath(plan.after.paths, pathname)) {
@@ -117,13 +117,21 @@ export class Preview {
       })(${JSON.stringify(this.project.config.siteId)}, ${JSON.stringify(plan.widgetId)})`,
       page,
     );
+    const scrollPage = () =>
+      browser.evaluate(
+        `scrollTo({ top: (document.documentElement.scrollHeight - innerHeight) * ${scroll / 100}, behavior: "instant" })`,
+        page,
+      );
+    if (scroll) await scrollPage();
     // Give async widgets and transitions a moment before the picture.
     await new Promise((done) => setTimeout(done, 400));
     const desktop = await browser.screenshot(page);
     await browser.send("Emulation.setDeviceMetricsOverride", PHONE, page);
+    if (scroll) await scrollPage();
     await new Promise((done) => setTimeout(done, 250));
     const phone = await browser.screenshot(page);
     await browser.send("Emulation.clearDeviceMetricsOverride", {}, page);
+    if (scroll) await browser.evaluate("scrollTo(0, 0)", page);
     return { url, widget, tagOnPage, messages: this.messages.slice(0, 20), desktop, phone };
   }
 

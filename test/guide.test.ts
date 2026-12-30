@@ -61,6 +61,10 @@ test("an AI sets up a site, previews before the tag exists, and only a person pu
     assert.match(preview.out, /vase: mounted\nThe script tag is not on this page yet/);
     assert.ok((await readFile(preview.out.match(/Phone: +(.*)/)![1]!)).length > 5000);
 
+    const scrolled = await run("preview", "note", "--path", "/products/vase", "--scroll", "50", ...dir);
+    assert.match(scrolled.out, /vase: mounted/);
+    assert.match((await run("preview", "note", "--path", "/", "--scroll", "x", ...dir)).out, /0 to 100/);
+
     stop();
     stop = await startStore(join(root, "cdn"), tag);
     assert.doesNotMatch((await run("preview", "note", "--path", "/products/vase", ...dir)).out, /not on this page/);

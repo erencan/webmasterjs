@@ -6,7 +6,7 @@ export default function mount({ config, signal, waitFor }) {
   const bar = document.createElement("div");
   bar.className = "wm-example";
   bar.textContent = config.text;
-  button.addEventListener("click", close, { signal });
+  bar.addEventListener("click", () => bar.remove(), { signal });
   document.body.prepend(bar);
   return () => bar.remove();
 }
@@ -16,6 +16,7 @@ export default function mount({ config, signal, waitFor }) {
 - Use await waitFor(selector) for elements that may render late. It resolves to null after 10 seconds.
 - Prefix CSS classes with "wm-" and set padding, font and color explicitly: the site's own styles apply too.
 - Match the site's look, work at phone width, keep it keyboard accessible, respect prefers-reduced-motion.
+- If the site has a dark theme or right-to-left languages, make it look right there too.
 - Use textContent, not innerHTML. Do not load scripts from other sites.`;
 
 /** For an AI that can run commands. `command` is how to call this installation. */
@@ -51,7 +52,7 @@ Run it from the folder of the website's code if you have it, otherwise from a ne
 4. Preview. This works before the script tag is on the site, and visitors see nothing.
    preview <name> --path /some/page --dir webmaster
    Prints whether the widget started, and the paths of a desktop and a phone screenshot. Open both and
-   fix what is wrong. Then let the person try it in a real window:
+   fix what is wrong. Add --scroll 50 to take them halfway down the page. Then let the person try it in a real window:
    preview <name> --path /some/page --open --dir webmaster
    This one runs until they close the window, 10 minutes at most, so run it in the background if you
    can. Ask what they think, and change it until they are happy.

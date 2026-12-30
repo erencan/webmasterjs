@@ -14,7 +14,7 @@
     {
       "binding": "DB",
       "database_name": "webmasterjs",
-      "database_id": "SET_AFTER_CREATE",
+      "database_id": "ff6428c9-4efc-436e-8f2f-58deb3007a55",
       "migrations_dir": "migrations"
     }
   ],

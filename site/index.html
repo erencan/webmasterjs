@@ -290,6 +290,7 @@ footer a:not(.logo){padding-block:11px;text-decoration:none}footer a:hover{color
 }
 @media(prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
+<script src="https://api.eachlang.com/v1/widget.js" data-key="pk_live_320c26a4ab9ed77bd6ee9211" defer></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient gradientUnits="userSpaceOnUse" id="codexg" x1="12" x2="12" y1="3" y2="21"><stop stop-color="#B1A7FF"></stop><stop offset=".5" stop-color="#7A9DFF"></stop><stop offset="1" stop-color="#3941FF"></stop></linearGradient><linearGradient id="kShop" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ff9a3d"/><stop offset="1" stop-color="#f0541e"/></linearGradient><linearGradient id="kBlog" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#5c8bff"/><stop offset="1" stop-color="#1f35ff"/></linearGradient><linearGradient id="kContact" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#3fdc8c"/><stop offset="1" stop-color="#0a9c55"/></linearGradient><linearGradient id="kNews" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ff7a8a"/><stop offset="1" stop-color="#e0244c"/></linearGradient><linearGradient id="kDesign" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#b98cff"/><stop offset="1" stop-color="#6d35ea"/></linearGradient><linearGradient id="kHelp" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#4fd4e0"/><stop offset="1" stop-color="#0d8ca8"/></linearGradient><linearGradient id="kPricing" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffd04a"/><stop offset="1" stop-color="#f09a00"/></linearGradient><linearGradient id="kFun" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ff8ad8"/><stop offset="1" stop-color="#d62a9a"/></linearGradient></defs></svg>
@@ -601,7 +602,7 @@ const act = i => `<div class="do"><a class="btn small run" data-i="${i}" href="#
 const drawIdeas = () => {
   $("ai").innerHTML = Object.keys(apps).map(k => `<button type="button" data-k="${k}" aria-pressed="${k === app}">${logos[k]}${k}</button>`).join("");
   $("hint").textContent = RELEASED ? `Opens the ${apps[app][0]} with the prompt filled in. Read it, then press Enter.` : "Coming soon. The buttons already open your app, but the prompts only work once Webmaster.js is released.";
-  $("cats").innerHTML = Object.keys(ideas).map(k => `<button type="button" role="tab" aria-selected="${k === cat}">${kind(k)}${k}</button>`).join("");
+  $("cats").innerHTML = Object.keys(ideas).map(k => `<button type="button" role="tab" data-k="${k}" aria-selected="${k === cat}">${kind(k)}${k}</button>`).join("");
   $("cards").innerHTML = ideas[cat].map(([k, t], i) => `<article class="idea" style="--i:${i}">${mini(k)}<p>${t}</p>${act(i)}</article>`).join("") +
     `<article class="idea" style="--i:5"><textarea id="own" aria-label="Your own request" placeholder="Or describe your own…"></textarea>${act(5)}</article>`;
   $("own").value = mine;
@@ -616,8 +617,8 @@ const copy = async t => {
   let ok = false; try { ok = document.execCommand("copy"); } catch {}
   x.remove(); at?.focus({ preventScroll: true }); return ok;
 };
-$("ai").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; app = b.textContent; keep.set("wm-app", app); drawIdeas(); $("ai").querySelector("[aria-pressed=true]").focus({ preventScroll: true }); });
-$("cats").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; cat = b.textContent; const x = $("cats").scrollLeft; drawIdeas(); $("cats").scrollLeft = x; $("cats").querySelector("[aria-selected=true]").focus({ preventScroll: true }); });
+$("ai").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; app = b.dataset.k; keep.set("wm-app", app); drawIdeas(); $("ai").querySelector("[aria-pressed=true]").focus({ preventScroll: true }); });
+$("cats").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; cat = b.dataset.k; const x = $("cats").scrollLeft; drawIdeas(); $("cats").scrollLeft = x; $("cats").querySelector("[aria-selected=true]").focus({ preventScroll: true }); });
 $("cards").addEventListener("input", e => { if (e.target.id === "own") mine = e.target.value; });
 $("url").addEventListener("change", () => keep.set("wm-url", $("url").value));
 $("url").value = keep.get("wm-url") || "";

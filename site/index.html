@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Webmaster.js landing page</title>
+<meta name="claude:search" content="Landing page for Webmaster.js, a free, MIT-licensed tool that lets your AI add features to an existing website through one script tag. Visitors try a simulated shop where they ask, preview, publish and roll back, and switch real widgets on and off on the page itself. White, product-site look with soft grey panels and blue pill buttons. Also: homepage, marketing site, product website.">
+<meta name="description" content="Add one script tag to the site you already have. Ask your AI for a feature, try it on your own pages, and publish it when you like it. Free and open source.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@600&family=Inter:wght@400..600&display=swap">
+<style>
+/* Blue is a draft only you can see. Green is what visitors get. Same rule as the local panel. */
+:root{
+  --bg:#fff;--ink:#16181d;--quiet:#5d6472;--panel:#f4f5f8;--line:#e4e6ec;--card:#fff;
+  --blue:#2f4bff;--blue-soft:#e9ecff;--on-blue:#fff;--green:#0b7a45;--green-soft:#dff4e8;
+  --lift:0 1px 2px rgb(20 24 40/.05),0 10px 30px -12px rgb(20 24 40/.16);
+  --head:"Host Grotesk",system-ui,sans-serif;--mono:ui-monospace,Menlo,Consolas,monospace
+}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:88px;scroll-behavior:smooth;background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);color-scheme:light;font:475 16px/1.6 Inter,system-ui,sans-serif;letter-spacing:-.01em;overflow-x:clip}
+h1,h2,h3,p,ul,ol,pre,dl,dd{margin:0;padding:0}
+ul,ol{list-style:none}
+h1,h2,h3{font-family:var(--head);font-weight:600;text-wrap:balance}
+h1{font-size:clamp(40px,6.4vw,68px);line-height:1.04;letter-spacing:-.035em}
+h2{font-size:clamp(30px,3.6vw,40px);line-height:1.1;letter-spacing:-.03em}
+h3{font-size:19px;line-height:1.3;letter-spacing:-.015em}
+a{color:inherit}
+code,pre{font-family:var(--mono);letter-spacing:0}
+button{font:inherit;letter-spacing:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.wrap{width:min(1180px,100% - 40px);margin-inline:auto}
+.lead{color:var(--quiet);font-size:17px;max-width:34em;text-wrap:pretty}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:24px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-weight:550;text-decoration:none;white-space:nowrap;transition:background .15s,border-color .15s}
+.btn:hover{border-color:var(--quiet)}
+.btn.main{background:var(--blue);border-color:var(--blue);color:var(--on-blue)}
+.btn.main:hover{background:color-mix(in srgb,var(--blue) 88%,#000)}
+.btn.small{min-height:44px;padding:0 18px;font-size:15px}
+
+/* Header */
+#top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(14px)}
+#top .wrap{display:flex;align-items:center;gap:28px;height:72px}
+.logo{display:flex;align-items:center;gap:10px;font:600 19px/1 var(--head);letter-spacing:-.03em;text-decoration:none;margin-right:auto}
+#top nav{display:flex;gap:4px;font-size:15px}
+#top nav a{padding:10px 14px;border-radius:99px;text-decoration:none;color:var(--quiet)}
+#top nav a:hover{color:var(--ink);background:var(--panel)}
+
+/* Hero */
+.hero{padding-top:clamp(48px,7vw,88px);text-align:center}
+.hero .lead{margin:22px auto 30px;font-size:clamp(17px,1.7vw,20px);line-height:1.5}
+.cta{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+#stage{margin-top:clamp(40px,5vw,64px);padding:clamp(12px,1.8vw,22px);display:grid;grid-template-columns:minmax(0,350px) minmax(0,1fr);gap:clamp(12px,1.8vw,22px);text-align:left}
+#chat{display:flex;flex-direction:column;background:var(--card);border-radius:16px;box-shadow:var(--lift);overflow:hidden}
+#log{height:248px;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:12px;font-size:15px;line-height:1.45;overscroll-behavior:contain}
+#log p:first-child{margin-top:auto}
+#log .you{align-self:flex-end;max-width:88%;background:var(--panel);padding:9px 14px;border-radius:16px 16px 4px 16px}
+#log .ai{color:var(--quiet);max-width:94%}
+#log .ai b{color:var(--ink);font-weight:550}
+#ok{margin:0 12px;padding:14px;border-radius:14px;background:var(--panel);font-size:14px;line-height:1.4;min-height:118px;display:flex;flex-direction:column;justify-content:space-between;gap:12px}
+#ok p{overflow-wrap:anywhere}
+#ok div{display:flex;flex-wrap:wrap;gap:8px}
+#ok button,#asks button{min-height:44px;border-radius:99px;border:1px solid var(--line);background:var(--card);padding:0 16px;font-size:14px;font-weight:550}
+#ok button:hover,#asks button:hover{border-color:var(--quiet)}
+#ok .go{background:var(--green);border-color:var(--green);color:#fff}
+#ok .go:hover{background:color-mix(in srgb,var(--green) 88%,#000)}
+#asks{padding:14px 12px 12px;display:grid;gap:6px}
+#asks span{font-size:13px;color:var(--quiet);padding-left:4px}
+#asks button{text-align:left;font-weight:475;line-height:1.3;padding-block:8px;border-radius:14px}
+#asks button[aria-pressed=true]{border-color:var(--blue);background:var(--blue-soft)}
+#views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,1.6vw,20px)}
+.view{display:flex;flex-direction:column;gap:10px}
+.view>p{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:14px;font-weight:550;min-height:28px}
+.tag{font-size:13px;font-weight:550;line-height:1;padding:6px 10px;border-radius:99px;background:var(--blue-soft);color:var(--blue)}
+.live .tag{background:var(--green-soft);color:var(--green)}
+.shop{flex:1;container-type:inline-size;display:flex;flex-direction:column;border-radius:14px;overflow:hidden;background:#fffdf9;color:#2a1c14;box-shadow:var(--lift);outline:2px solid transparent;font-size:14px;letter-spacing:0;min-height:400px;position:relative}
+.draft .shop{outline-color:var(--blue)}
+.shop header{display:flex;justify-content:space-between;gap:8px;padding:14px 16px;font-weight:550}
+.shop header b{font:600 16px/1.3 var(--head)}.shop header>*{white-space:nowrap}
+.shop svg{display:block;width:100%;flex:1 1 200px;min-height:0;height:200px}
+.shop .buy{padding:14px 16px 16px;display:grid;gap:3px;line-height:1.35}
+.shop .buy b{font:600 18px/1.25 var(--head)}
+.shop .buy button{margin-top:8px;min-height:44px;border:0;border-radius:8px;background:#8c3a1f;color:#fff;font-weight:550}
+.w-bar{background:#1f5c4a;color:#fff;text-align:center;padding:11px 10px;font-weight:550;line-height:1.3}
+.w-bar.v2{background:#111;padding:6px 10px;font-size:13px;font-weight:475}
+.w-time{background:#f3c64b;padding:9px 12px;text-align:center;font-weight:550;line-height:1.3;font-variant-numeric:tabular-nums}
+.w-time.v2{justify-self:start;margin-top:6px;border-radius:6px;padding:5px 9px;font-size:13px}
+.w-cart{padding:10px 16px 12px;background:#f4ebe0;line-height:1.3;display:grid;gap:7px}
+.w-cart i{display:block;height:6px;border-radius:9px;background:#dccbb8;overflow:hidden}
+.w-cart i::after{content:"";display:block;height:100%;width:var(--p);background:#8c3a1f;border-radius:9px;transition:width .4s}
+@container(max-width:230px){.shop header,.shop .buy{padding-inline:10px}.shop header{font-size:12.5px;align-items:baseline;letter-spacing:-.02em}.shop header b{font-size:13.5px}.shop .buy b{font-size:16px}.w-bar,.w-time,.w-cart{font-size:12.5px;padding-inline:8px}}
+.new{animation:pop .35s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(-8px)}}
+.note{font-size:14px;color:var(--quiet);text-align:center;margin-top:14px}
+
+/* Sections */
+section{padding-top:clamp(88px,11vw,144px)}
+.row{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,5vw,72px);align-items:center}
+.row.top{align-items:start}
+.row .lead{margin-top:14px}
+.row .btn{margin-top:22px}
+.mid{text-align:center}.mid .lead{margin:14px auto 0}
+
+#steps{padding:clamp(14px,2.4vw,30px);display:grid;gap:14px}
+#steps li{background:var(--card);border-radius:16px;box-shadow:var(--lift);padding:18px 20px}
+#steps p{color:var(--quiet);font-size:15px;margin-top:2px}
+.cmd{display:flex;align-items:center;gap:10px;margin-top:12px;background:var(--panel);border-radius:10px;padding:4px 4px 4px 14px}
+.cmd code{flex:1;overflow-x:auto;white-space:nowrap;font-size:14px;padding-block:8px;scrollbar-width:thin}
+.cmd button{flex:none;min-height:44px;border:0;border-radius:8px;background:var(--card);padding:0 14px;font-size:14px;font-weight:550}
+
+#widgets{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:44px;overflow:hidden}
+#list{padding:clamp(8px,1.4vw,18px);display:grid;gap:4px;align-content:start}
+#list li{display:flex;align-items:center;gap:12px;border-radius:14px;padding-right:14px}
+#list li.on{background:var(--card);box-shadow:var(--lift)}
+#list .pick{flex:1;text-align:left;border:0;background:none;padding:14px;line-height:1.4;min-height:72px;border-radius:14px}
+#list .pick span{display:block;color:var(--quiet);font-size:15px}
+#list .pick b{font:600 17px/1.3 var(--head);letter-spacing:-.01em}
+.sw{flex:none;width:52px;height:44px;border:0;background:none;padding:7px 0}
+.sw::before{content:"";display:block;width:52px;height:30px;border-radius:99px;background:radial-gradient(circle at 15px 50%,#fff 11px,transparent 11.7px),#a3a9b6;transition:background-position .18s,background-color .18s}
+.sw[aria-checked=true]::before{background:radial-gradient(circle at 37px 50%,#fff 11px,transparent 11.7px),var(--green)}
+#code{background:#14161d;color:#d9deea;display:flex;flex-direction:column}
+#code p{padding:16px 22px;border-bottom:1px solid #2a2e3a;font-size:14px;color:#a5adbd}
+#code pre{flex:1 1 0;min-height:380px;overflow:auto;padding:18px 22px;font-size:13px;line-height:1.65;tab-size:2}
+
+#hosting .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:44px}
+.plan{border-radius:24px;padding:clamp(22px,3vw,36px);display:flex;flex-direction:column;gap:18px;border:1px solid var(--line);background:var(--panel)}
+.plan.own{background:var(--card);border:2px solid var(--ink)}
+.plan h3{font-size:26px;letter-spacing:-.025em}
+.plan p{color:var(--quiet);margin-top:4px}
+.plan ul{display:grid;gap:11px}
+.plan li{padding-left:28px;position:relative}
+.plan li::before{content:"";position:absolute;left:2px;top:.45em;width:13px;height:6px;border:solid var(--green);border-width:0 0 2px 2px;rotate:-45deg}
+.plan li.but::before{border-width:0 0 2px;border-color:var(--quiet);rotate:0deg;top:.4em}
+.plan .cmd{background:var(--card);margin-top:auto}.plan.own .cmd{background:var(--panel)}
+
+#approve{padding:clamp(14px,3vw,40px)}
+#approve>div{background:var(--card);border-radius:16px;box-shadow:var(--lift);padding:clamp(18px,2.6vw,30px)}
+#approve h3{font-size:clamp(20px,2.2vw,25px);letter-spacing:-.025em;overflow-wrap:anywhere}
+#approve dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 22px;margin:18px 0;font-size:15px;line-height:1.45}
+#approve dt{color:var(--quiet)}
+#approve pre{font-size:13px;line-height:1.8;border:1px solid var(--line);border-radius:10px;overflow-x:auto;padding-block:8px}
+#approve pre span{display:block;padding-inline:14px;min-width:max-content}
+#approve .del{color:var(--quiet)}#approve .add{background:var(--green-soft)}
+#approve em{display:flex;gap:8px;margin-top:18px;font-style:normal}
+#approve i{font-style:normal;font-weight:550;font-size:15px;border:1px solid var(--line);border-radius:99px;padding:9px 18px}
+#approve i:first-child{background:var(--green);border-color:var(--green);color:#fff}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,4vw,52px);margin-top:52px}
+.facts p{color:var(--quiet);margin-top:6px}
+
+details{border-bottom:1px solid var(--line)}
+summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px 0;font-weight:550;font-size:17px;cursor:pointer}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";flex:none;width:8px;height:8px;margin-right:4px;border:solid var(--quiet);border-width:0 2px 2px 0;rotate:45deg;transition:rotate .15s}
+details[open] summary::after{rotate:225deg}
+details p{color:var(--quiet);padding:0 36px 20px 0;max-width:62ch}
+
+#end{margin-top:clamp(88px,11vw,144px);padding:clamp(52px,8vw,96px) 20px;text-align:center}
+#end .lead{margin:14px auto 28px}
+footer{padding:36px 0 48px;font-size:15px;color:var(--quiet)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center}
+footer .logo{color:var(--ink)}
+footer a:not(.logo){padding-block:10px;text-decoration:none}footer a:hover{color:var(--ink)}
+
+@media(max-width:900px){
+  #top nav{display:none}
+  #stage,.row,#widgets{grid-template-columns:minmax(0,1fr)}
+  #views{order:-1}.shop{min-height:340px}#log{height:200px}
+  .facts{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:640px){
+  .wrap{width:calc(100% - 32px)}
+  #hosting .grid{grid-template-columns:minmax(0,1fr)}
+  .shop svg{height:130px;flex-basis:130px}
+  #code pre{min-height:300px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header id="top"><div class="wrap">
+  <a class="logo" href="#home"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="8" fill="#2f4bff"/><path d="M6 9.5h16" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M6 16h16M6 21h9" stroke="#fff" stroke-opacity=".45" stroke-width="2.4" stroke-linecap="round"/></svg>Webmaster.js</a>
+  <nav aria-label="Main"><a href="#setup">Setup</a><a href="#examples">Examples</a><a href="#hosting">Hosting</a><a href="#safety">Safety</a><a href="#questions">Questions</a></nav>
+  <a class="btn small" href="https://github.com/erencan/webmasterjs">GitHub</a>
+</div></header>
+
+<main id="home">
+<div class="hero wrap">
+  <h1>Your AI is now your&nbsp;webmaster</h1>
+  <p class="lead">Add one script tag to the site you already have. Ask your AI for a feature, try it on your own pages, and publish it when you like it.</p>
+  <div class="cta"><a class="btn main" href="#setup">Set it up</a><a class="btn" href="https://github.com/erencan/webmasterjs">View on GitHub</a></div>
+
+  <div id="stage" class="panel">
+    <div id="chat">
+      <div id="log" role="log" aria-label="Conversation" tabindex="0"></div>
+      <div id="ok"></div>
+      <div id="asks"></div>
+    </div>
+    <div id="views">
+      <div class="view draft"><p>You see <span class="tag" id="t0"></span></p><div class="shop" id="s0"></div></div>
+      <div class="view live"><p>Visitors see <span class="tag" id="t1"></span></p><div class="shop" id="s1"></div></div>
+    </div>
+  </div>
+  <p class="note">A simulation with a made-up shop. The replies are scripted and no AI is called.</p>
+</div>
+
+<section id="setup"><div class="wrap row">
+  <div>
+    <h2>Touch your site’s code once</h2>
+    <p class="lead">After the tag is in place, new features don’t need a deploy or access to your site’s repository. If you can add a script tag to your pages, you can use it.</p>
+    <p class="lead">Your site needs to run on https. Your computer needs Node 22.18 or later, and Chrome, Edge or Chromium for previews.</p>
+  </div>
+  <ol id="steps" class="panel">
+    <li><h3>1. Create your site’s key and tag</h3><p>The key that signs your releases stays on your computer.</p><div class="cmd"><code tabindex="0">npx webmasterjs init --origin https://example.com</code><button type="button">Copy</button></div></li>
+    <li><h3>2. Paste the tag into your site</h3><p>Yours is printed with your own values filled in.</p><div class="cmd"><code tabindex="0">&lt;script defer src="…/loader.js" integrity="…" data-site="…" data-key="…"&gt;&lt;/script&gt;</code></div></li>
+    <li><h3>3. Connect your AI, then ask</h3><p>This is the command for Claude Code.</p><div class="cmd"><code tabindex="0">claude mcp add webmasterjs -- npx webmasterjs mcp</code><button type="button">Copy</button></div></li>
+  </ol>
+</div></section>
+
+<section id="examples"><div class="wrap">
+  <div class="mid"><h2>Switch one on, right here</h2><p class="lead">These run on the page you are reading. Each is one function that adds something and returns a function that takes it away.</p></div>
+  <div id="widgets" class="panel"><ul id="list"></ul><div id="code"><p id="file"></p><pre tabindex="0" aria-label="Source code"><code id="src"></code></pre></div></div>
+</div></section>
+
+<section id="hosting"><div class="wrap">
+  <div class="mid"><h2>Free, wherever the files live</h2><p class="lead">Both use the same widgets and the same tools. Your sources and their history are files in your project, so you can move later.</p></div>
+  <div class="grid">
+    <div class="plan"><div><h3>Our CDN</h3><p>For when you’d rather not set up storage.</p></div>
+      <ul><li>No account. The tag on your home page proves the site is yours.</li><li>5 MB, 40 widgets and 200 uploads a day per site</li><li>It can’t change your code. Your loader only runs releases signed with your key.</li><li class="but">It is a free service and it could stop one day. Your files stay with you.</li></ul>
+      <div class="cmd"><code tabindex="0">npx webmasterjs init --origin https://example.com</code></div></div>
+    <div class="plan own"><div><h3>Your own hosting</h3><p>For when nothing should depend on us.</p></div>
+      <ul><li>Amazon S3, Cloudflare R2 or another S3-compatible bucket with conditional writes</li><li>Or a plain folder that you deploy yourself</li><li>Nothing is sent to us, and our limits don’t apply</li><li class="but">You pay your provider for storage and traffic, if it charges.</li></ul>
+      <div class="cmd"><code tabindex="0">npx webmasterjs init --origin https://example.com --public-url https://static.example.com --bucket my-widgets --endpoint https://ACCOUNT_ID.r2.cloudflarestorage.com</code></div></div>
+  </div>
+</div></section>
+
+<section id="safety"><div class="wrap">
+  <div class="row">
+    <div>
+      <h2>Your AI drafts. Only you publish.</h2>
+      <p class="lead">Before anything goes live, a page on your own computer shows which site, which paths and which lines change. What you approve is exactly what gets published.</p>
+      <p class="lead">A widget can read and change everything on the pages it runs on, forms included. Read what you approve.</p>
+    </div>
+    <div id="approve" class="panel"><div role="img" aria-label="Approval page: everyone who opens /products/* will get shipping-bar v2. It shows the changed line and the buttons Publish v2 and Decline.">
+      <h3>Everyone who opens /products/* will get shipping-bar v2</h3>
+      <dl><dt>Site</dt><dd>https://example.com</dd><dt>Now</dt><dd>v1</dd><dt>Never runs on</dt><dd>*/checkout*</dd><dt>Access</dt><dd>Can read and change everything on those pages, forms included</dd></dl>
+      <pre><span>  position: relative;</span><span class="del">− background: #1f5c4a;</span><span class="add">+ background: #111111;</span><span>  color: #fff;</span></pre>
+      <em><i>Publish v2</i><i>Decline</i></em>
+    </div></div>
+  </div>
+  <div class="facts">
+    <div><h3>Signed on your computer</h3><p>The loader refuses anything your key didn’t sign. Someone who can only write to your hosting can stop your widgets, but can’t run their own code.</p></div>
+    <div><h3>Kept off sensitive pages</h3><p>Checkout, login and admin paths are excluded by default. You can also leave the tag off those pages entirely.</p></div>
+    <div><h3>Built to be undone</h3><p>Roll back or switch off one widget and the others stay as they are. Tabs that are already open may keep the old version until they reload.</p></div>
+  </div>
+</div></section>
+
+<section id="questions"><div class="wrap row top">
+  <h2>Questions</h2>
+  <div>
+    <details open><summary>Does my site call an AI when someone visits?</summary><p>No. Your AI writes the code while you work. Visitors load ordinary JavaScript and CSS files.</p></details>
+    <details><summary>Which AI tools work with it?</summary><p>It was built and tested around Claude Code. The tools are offered through a local MCP server, so other clients that can run one should be able to connect. You can also write widgets by hand and use the command line or the local panel.</p></details>
+    <details><summary>What does it cost?</summary><p>Webmaster.js is free and MIT licensed. You bring your own AI tool, and that may have its own price.</p></details>
+    <details><summary>Will search engines see what I add?</summary><p>Don’t count on it. Widgets run in the browser after the page loads, so they are not part of your original HTML. Keep content that must rank in your site itself.</p></details>
+    <details><summary>Can it save form entries or user accounts?</summary><p>Not by itself. There is no database. A widget can talk to an API you already run, but never put a secret key in it, because visitors can read the code.</p></details>
+    <details><summary>What if I lose my signing key?</summary><p>We can’t recover it. Restore it from a backup, or create a new key and replace the script tag on your site. Make a backup with <code>npx webmasterjs key backup &lt;file&gt;</code>.</p></details>
+    <details><summary>How do I remove it?</summary><p>Delete the script tag. From the next page load, nothing you added runs.</p></details>
+  </div>
+</div></section>
+
+<div class="wrap"><div id="end" class="panel">
+  <h2>What would you ask for first?</h2>
+  <p class="lead">Start with one small thing on one page. If you have an idea but no site to try it on, send it to us. No code needed.</p>
+  <div class="cta"><a class="btn main" href="#setup">Set it up</a><a class="btn" href="https://github.com/erencan/webmasterjs/issues/new">Send an idea</a></div>
+</div></div>
+</main>
+
+<footer><div class="wrap">
+  <a class="logo" href="#home">Webmaster.js</a>
+  <a href="https://github.com/erencan/webmasterjs">GitHub</a>
+  <a href="https://github.com/erencan/webmasterjs/blob/main/PRIVACY.md">Privacy</a>
+  <a href="https://github.com/erencan/webmasterjs/blob/main/LICENSE">MIT license</a>
+  <span>Made by Eren Can</span>
+</div></footer>
+
+<script>
+/* Widgets for this page. Same contract as a real one: mount() adds, the returned function removes. */
+function readingProgress({ signal }) {
+  const bar = document.createElement("div");
+  bar.style.cssText = `position: fixed; inset: 0 0 auto; z-index: 50;
+    height: 4px; background: #2f4bff; transform-origin: left`;
+
+  const update = () => {
+    const page = document.documentElement;
+    const room = page.scrollHeight - innerHeight;
+    bar.style.transform = `scaleX(${room > 0 ? scrollY / room : 0})`;
+  };
+
+  addEventListener("scroll", update, { signal, passive: true });
+  addEventListener("resize", update, { signal });
+  document.body.append(bar);
+  update();
+  return () => bar.remove();
+}
+
+function darkMode() {
+  const style = document.createElement("style");
+  style.textContent = `
+    :root {
+      --bg: #111318; --ink: #eef0f5; --quiet: #a4abba;
+      --panel: #1a1d25; --card: #232732; --line: #323746;
+      --blue: #93a2ff; --blue-soft: #272d55; --on-blue: #111318;
+      --green: #58c98f; --green-soft: #173a29;
+    }
+    body { color-scheme: dark }
+    #ok .go, #approve i:first-child { color: #111318 }
+  `;
+  document.head.append(style);
+  return () => style.remove();
+}
+
+function tableOfContents() {
+  const box = document.createElement("details");
+  box.style.cssText = `position: fixed; right: 16px; top: 84px;
+    z-index: 40; max-width: calc(100vw - 32px);
+    padding: 0 18px; border: 1px solid var(--line);
+    border-radius: 16px; background: var(--card);
+    box-shadow: var(--lift)`;
+
+  const title = document.createElement("summary");
+  title.textContent = "On this page";
+  const links = document.createElement("div");
+  links.style.cssText = "display: grid; padding-bottom: 12px";
+
+  for (const heading of document.querySelectorAll("section h2")) {
+    const link = document.createElement("a");
+    link.href = "#" + heading.closest("section").id;
+    link.textContent = heading.textContent;
+    link.style.cssText = "padding: 8px 0; font-size: 15px";
+    links.append(link);
+  }
+
+  box.append(title, links);
+  document.body.append(box);
+  return () => box.remove();
+}
+
+function focusMode() {
+  const parts = document.querySelectorAll(".hero, section, #end");
+  const old = [...parts].map((part) => part.style.opacity);
+
+  // Fade everything that does not cross the middle of the screen.
+  const observer = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries)
+      target.style.opacity = isIntersecting ? 1 : 0.15;
+  }, { rootMargin: "-50% 0px -50% 0px" });
+
+  parts.forEach((part) => observer.observe(part));
+  return () => {
+    observer.disconnect();
+    parts.forEach((part, i) => (part.style.opacity = old[i]));
+  };
+}
+
+function snow({ signal }) {
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const canvas = document.createElement("canvas");
+  canvas.style.cssText = `position: fixed; inset: 0; z-index: 45;
+    width: 100%; height: 100%; pointer-events: none`;
+  document.body.append(canvas);
+
+  const pen = canvas.getContext("2d");
+  const flakes = Array.from({ length: 70 }, () => ({
+    x: Math.random(), y: Math.random(),
+    size: 1.5 + Math.random() * 3, drift: Math.random() * 6,
+  }));
+  const resize = () => {
+    canvas.width = innerWidth;
+    canvas.height = innerHeight;
+  };
+  addEventListener("resize", resize, { signal });
+  resize();
+
+  let frame;
+  const draw = (time) => {
+    pen.clearRect(0, 0, canvas.width, canvas.height);
+    pen.fillStyle = "#9fb4f5";
+    for (const f of flakes) {
+      const fall = (f.y + time * f.size * 0.00002) % 1;
+      const sway = Math.sin(time / 1500 + f.drift) * 14;
+      pen.beginPath();
+      pen.arc(f.x * canvas.width + sway, fall * canvas.height,
+        f.size, 0, 7);
+      pen.fill();
+    }
+    if (!still.matches) frame = requestAnimationFrame(draw);
+  };
+  draw(0);
+
+  return () => {
+    cancelAnimationFrame(frame);
+    canvas.remove();
+  };
+}
+
+function underConstruction() {
+  const sign = document.createElement("div");
+  sign.textContent = "Under construction! Best viewed at 800 × 600.";
+  sign.style.cssText = `position: fixed; inset: auto 0 0; z-index: 48;
+    padding: 12px; border: 12px solid;
+    border-image: repeating-linear-gradient(
+      -45deg, #111 0 14px, #ffd500 14px 28px) 12;
+    background: #000080; color: #ffff00; text-align: center;
+    font: bold 18px "Comic Sans MS", "Comic Sans", cursive`;
+  document.body.append(sign);
+  return () => sign.remove();
+}
+
+{
+const $ = id => document.getElementById(id);
+
+/* Examples */
+const widgets = [
+  ["reading-progress", "Reading progress", "Add a thin reading progress bar.", readingProgress],
+  ["dark-mode", "Dark mode", "Add a dark mode in the site’s own colors.", darkMode],
+  ["contents", "Table of contents", "Build a collapsible table of contents from the headings.", tableOfContents],
+  ["focus-mode", "Focus mode", "Fade everything except the part I’m reading.", focusMode],
+  ["snow", "Snow", "Add subtle snow. Respect reduced motion.", snow],
+  ["construction", "Under construction", "Bring back the sign every webmaster had in 1999.", underConstruction],
+];
+const running = {};
+$("list").innerHTML = widgets.map(([id, name, ask]) => `<li data-id="${id}"><button type="button" class="pick" title="Show the code"><b>${name}</b><span>${ask}</span></button><button type="button" class="sw" role="switch" aria-checked="false" aria-label="${name}"></button></li>`).join("");
+const show = id => {
+  const w = widgets.find(x => x[0] === id);
+  $("file").textContent = `widgets/${id}/index.js`;
+  $("src").textContent = "export default " + w[3].toString();
+  document.querySelector("#code pre").scrollTop = 0;
+  for (const li of $("list").children) li.classList.toggle("on", li.dataset.id === id);
+};
+const toggle = id => {
+  if (running[id]) { running[id](); delete running[id]; }
+  else {
+    const stop = new AbortController();
+    const remove = widgets.find(x => x[0] === id)[3]({ config: {}, signal: stop.signal });
+    running[id] = () => { stop.abort(); remove?.(); };
+  }
+  $("list").querySelector(`[data-id="${id}"] .sw`).setAttribute("aria-checked", !!running[id]);
+};
+$("list").addEventListener("click", e => {
+  const id = e.target.closest("li")?.dataset.id;
+  if (!id || !e.target.closest("button")) return;
+  show(id);
+  if (e.target.closest(".sw")) toggle(id);
+});
+toggle("reading-progress");
+show("reading-progress");
+
+/* Shop demo */
+const features = {
+  bar: { file: "shipping-bar", ask: "Add a free shipping bar to product pages", done: "It sits above your header, in your shop’s green.", more: "Make it black and thinner", fixed: "Now black and about half the height." },
+  time: { file: "sale-countdown", ask: "Count down to the end of the sale on Sunday", done: "It counts to Sunday at midnight and is gone after that.", more: "Move it under the price", fixed: "Moved. It’s a small label under the price now." },
+  cart: { file: "cart-progress", ask: "Show how much is left until free shipping", done: "It reads the total from your cart. Add a vase to see it move.", more: "Thank them when they reach it", fixed: "It now says so once the cart passes $50. Try adding a vase." },
+};
+const live = { bar: 0, time: 0, cart: 0 }, draft = { bar: 1, time: 0, cart: 0 }, drawn = [{}, {}], items = [1, 1];
+let now = "bar", talk = [["you", features.bar.ask], ["ai", `<b>Draft v1 is ready.</b> ${features.bar.done} Only you can see it.`]], undone = false;
+
+const left = () => {
+  const end = new Date(); end.setDate(end.getDate() + (7 - end.getDay()) % 7 + 1); end.setHours(0, 0, 0, 0);
+  let s = Math.floor((end - Date.now()) / 1000);
+  const two = n => String(n).padStart(2, "0"), d = Math.floor(s / 86400); s %= 86400;
+  return `${d ? d + "d " : ""}${two(Math.floor(s / 3600))}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`;
+};
+const vase = `<svg viewBox="0 0 300 240" preserveAspectRatio="xMidYMax slice" role="img" aria-label="A clay vase with three stems on a table"><defs><linearGradient id="gN" x1="0" x2="1"><stop stop-color="#d9794a"/><stop offset="1" stop-color="#b9532c"/></linearGradient></defs><path fill="#f0c9a0" d="M0 0h300v240H0z"/><circle cx="212" cy="82" r="52" fill="#f8dfbb"/><path fill="#a9512f" d="M0 196h300v44H0z"/><path fill="#8c3a1f" d="M150 206h118l24 14H168z" opacity=".55"/><g fill="none" stroke="#4d5a34" stroke-width="3" stroke-linecap="round"><path d="M148 100C146 70 130 52 112 34M150 100c2-34 4-54 2-82M152 100c4-26 18-44 40-54"/></g><g fill="#6d7d47"><path d="M112 34c-16-2-22 6-24 16 14 2 22-4 24-16zM131 58c-16 2-20 12-20 20 12 0 20-8 20-20zM152 18c-10 8-10 20-4 28 8-6 10-18 4-28zM192 46c14-8 24-2 30 6-10 8-24 6-30-6zM170 64c4-14 14-18 24-16-2 12-12 18-24 16z"/></g><path fill="url(#gN)" d="M132 98h36c0 18-2 22 12 38 18 20 16 50-6 70h-48c-22-20-24-50-6-70 14-16 12-20 12-38z"/><path fill="#8c3a1f" d="M158 98h10c0 18-2 22 12 38 18 20 16 50-6 70h-22c26-22 30-52 14-74-8-12-8-20-8-34z" opacity=".5"/><path fill="#fbe9d0" d="M114 156c22 8 50 8 72 0l1 9c-24 8-50 8-74 0z"/><ellipse cx="150" cy="98" rx="18" ry="4.5" fill="#6b2a15"/></svg>`;
+
+const paint = (n, v) => {
+  const total = items[n] * 38, over = total >= 50, was = drawn[n];
+  const cls = k => (was[k] !== undefined && was[k] !== v[k] ? " new" : "") + " v" + v[k];
+  const time = `<div class="w-time${cls("time")}">Sale ends in <span data-left>${left()}</span></div>`;
+  const cartText = !over ? `$${50 - total} left until free shipping` : v.cart === 2 ? "Thank you! Your shipping is free." : "$0 left until free shipping";
+  $("s" + n).innerHTML =
+    (v.bar ? `<div class="w-bar${cls("bar")}">Free shipping over $50</div>` : "") +
+    (v.time === 1 ? time : "") +
+    `<header><b>Oak & Clay</b><span>Cart $${total}</span></header>` +
+    (v.cart ? `<div class="w-cart${cls("cart")}">${cartText}<i style="--p:${Math.min(100, total * 2)}%"></i></div>` : "") +
+    vase.replaceAll("gN", "g" + n) +
+    `<div class="buy"><b>Harvest vase</b><span>$38</span>${v.time === 2 ? time : ""}<button type="button" data-add="${n}">Add to cart</button></div>`;
+  drawn[n] = { ...v };
+};
+const seen = () => Object.fromEntries(Object.keys(live).map(k => [k, draft[k] || live[k]]));
+const render = () => {
+  paint(0, seen()); paint(1, live);
+  const drafts = Object.values(draft).filter(Boolean).length;
+  $("t0").textContent = drafts ? "Draft" : "Same as live";
+  $("t1").textContent = "Live";
+  $("log").innerHTML = talk.map(([who, text]) => `<p class="${who}">${text}</p>`).join("");
+  $("log").scrollTop = 1e6;
+  const f = features[now], d = draft[now], l = live[now];
+  const b = (act, text, c = "") => `<button type="button" class="${c}" data-act="${act}">${text}</button>`;
+  $("ok").innerHTML = d
+    ? `<p>Everyone who opens /products/* will get <b>${f.file} v${d}</b></p><div>${b("publish", `Publish v${d}`, "go")}${d === 1 ? b("more", f.more) : ""}</div>`
+    : l
+      ? `<p><b>${f.file} v${l}</b> is live on /products/*</p><div>${l === 2 ? b("back", "Roll back to v1") : b("more", undone ? "Draft v2 again" : f.more)}${b("off", "Switch off")}</div>`
+      : `<p><b>${f.file}</b> is off. Visitors see the shop as it was.</p><div>${b("again", "Draft it again")}</div>`;
+  $("asks").innerHTML = "<span>Ask for something</span>" + Object.entries(features).map(([k, x]) => `<button type="button" data-ask="${k}" aria-pressed="${k === now}">${x.ask}</button>`).join("");
+};
+const say = (you, ai) => { talk = [...talk, ["you", you], ["ai", ai]].slice(-12); };
+$("asks").addEventListener("click", e => {
+  const k = e.target.dataset.ask; if (!k || k === now) return;
+  now = k; undone = false;
+  if (!live[k] && !draft[k]) { draft[k] = 1; say(features[k].ask, `<b>Draft v1 is ready.</b> ${features[k].done} Only you can see it.`); }
+  render(); $("asks").querySelector(`[data-ask="${k}"]`).focus({ preventScroll: true });
+});
+$("ok").addEventListener("click", e => {
+  const act = e.target.dataset.act, f = features[now]; if (!act) return;
+  if (act === "publish") { live[now] = draft[now]; draft[now] = 0; undone = false; say("Publish it", `<b>v${live[now]} is live.</b> Visitors get it the next time they load a product page.`); }
+  if (act === "more") { draft[now] = 2; say(f.more, `<b>Draft v2 is ready.</b> ${f.fixed}${live[now] ? " Visitors still see v1." : ""}`); }
+  if (act === "back") { live[now] = 1; undone = true; say("Go back to the old one", "<b>v1 is live again.</b> Nothing else on the site changed."); }
+  if (act === "off") { live[now] = 0; say("Switch it off", "<b>It’s off.</b> The files are kept, so you can bring it back."); }
+  if (act === "again") { draft[now] = 1; undone = false; say("Bring it back as a draft", "<b>Draft v1 is ready.</b> Only you can see it."); }
+  render(); $("ok").querySelector("button")?.focus({ preventScroll: true });
+});
+$("views").addEventListener("click", e => {
+  const n = e.target.dataset.add; if (n === undefined) return;
+  items[n] = items[n] > 2 ? 1 : items[n] + 1; paint(+n, +n ? live : seen());
+  $("s" + n).querySelector("button").focus({ preventScroll: true });
+});
+setInterval(() => document.querySelectorAll("[data-left]").forEach(x => x.textContent = left()), 1000);
+render();
+
+/* Copy buttons */
+document.addEventListener("click", async e => {
+  const box = e.target.closest(".cmd button"); if (!box) return;
+  const code = box.previousElementSibling;
+  try { await navigator.clipboard.writeText(code.textContent); box.textContent = "Copied"; }
+  catch { getSelection().selectAllChildren(code); box.textContent = "Selected"; }
+  setTimeout(() => box.textContent = "Copy", 1600);
+});
+}
+</script>
+</body>
+</html>

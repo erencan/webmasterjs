@@ -1,4 +1,4 @@
-import { copyFile, readFile } from "node:fs/promises";
+import { copyFile, readFile, writeFile } from "node:fs/promises";
 import { build } from "esbuild";
 
 const { version } = JSON.parse(await readFile("package.json", "utf8"));
@@ -28,7 +28,12 @@ await build({
   bundle: true,
   format: "esm",
   target: "es2022",
+  loader: { ".woff2": "binary" },
 });
 for (const file of ["index.html", "style.css"]) {
   await copyFile(`src/studio/${file}`, `dist/studio/${file}`);
 }
+// The fonts are inside app.js, and their license has to travel with them.
+const licenses = ["@fontsource/host-grotesk", "@fontsource-variable/inter"].map((name) =>
+  readFile(`node_modules/${name}/LICENSE`, "utf8"));
+await writeFile("dist/studio/FONT-LICENSES.txt", (await Promise.all(licenses)).join("\n\n"));

@@ -170,11 +170,15 @@ how to run the tests and a demo shop on your computer. Found a bug? [Open an iss
 
 The code is under the [MIT license](https://github.com/erencan/webmasterjs/blob/main/LICENSE).
 
-The Webmaster.js logo and the robot mascot are not. They appear only on the website, in `site/`,
-including the pictures `robot.webp`, `robot2.webp`, `ball.webp`, `ball2.webp` and `share.jpg` in
-`site/img/`, and in the pictures of this README, in `.github/readme/`. All rights to
-them are reserved. You may show them unchanged to refer to this project, and keep them in a copy of this
-repository that you use to work on it. If you publish your own version of the website or this README,
-replace them.
+The Webmaster.js logo and the robot mascot are not. The logo appears on the website, in `site/`, and
+in the local panel, in `src/studio/` and the npm package. The robot appears on the website, including
+in the pictures `robot.webp`, `robot2.webp`, `ball.webp`, `ball2.webp` and `share.jpg` in `site/img/`.
+Both appear in the pictures of this README, in `.github/readme/`. All rights to them are reserved. You
+may show them unchanged to refer to this project, and keep them in a copy of this repository or the
+npm package that you use or work on. If you publish your own version of the website, this README or
+the tool, replace them.
+
+The panel includes the fonts Host Grotesk and Inter, under the SIL Open Font License. Its text is in
+`dist/studio/FONT-LICENSES.txt`.
 
 Logos of other products, such as GitHub and Claude, belong to their owners.

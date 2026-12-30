@@ -170,7 +170,7 @@ function isPublicOrigin(origin: string): boolean {
     url.port === "" &&
     // A name with letters in its last part: no IP addresses, no "localhost".
     /^([a-z0-9-]+\.)+[a-z][a-z0-9-]*$/.test(url.hostname) &&
-    !/(^|\.)(webmasterjs\.com|localhost|local|internal)$/.test(url.hostname)
+    !/(\.webmasterjs\.com|(^|\.)(localhost|local|internal))$/.test(url.hostname)
   );
 }
 

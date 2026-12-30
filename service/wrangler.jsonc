@@ -3,6 +3,8 @@
   "name": "webmasterjs-api",
   "main": "worker.ts",
   "compatibility_date": "2026-12-01",
+  // Without it, a fetch of webmasterjs.com itself would skip the Worker that serves it.
+  "compatibility_flags": ["global_fetch_strictly_public"],
   "routes": [{ "pattern": "api.webmasterjs.com", "custom_domain": true }],
   "workers_dev": false,
   "observability": { "enabled": true },

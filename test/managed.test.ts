@@ -208,6 +208,13 @@ test("a manifest must fit the site, its files and the live release", async () =>
   assert.equal(await swap({ release: 3 }), false, "based on an old release");
 });
 
+test("the project's own website can use the free CDN", async () => {
+  const { project, install } = await newSite("own", "https://webmasterjs.com");
+  await install();
+  await publish(project);
+  assert.equal((await readLive(project)).manifest?.release, 1);
+});
+
 test("limits hold per site and for the whole service", async () => {
   const { project, key, install } = await newSite("shop");
   await install();

@@ -1,5 +1,7 @@
-import { copyFile } from "node:fs/promises";
+import { copyFile, readFile } from "node:fs/promises";
 import { build } from "esbuild";
+
+const { version } = JSON.parse(await readFile("package.json", "utf8"));
 
 await build({
   entryPoints: ["src/loader/loader.ts"],
@@ -17,6 +19,7 @@ await build({
   format: "esm",
   target: "node22",
   packages: "external",
+  define: { VERSION: JSON.stringify(version) },
   banner: { js: "#!/usr/bin/env node" },
 });
 await build({

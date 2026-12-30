@@ -12,5 +12,5 @@
     "verbatimModuleSyntax": true,
     "skipLibCheck": true
   },
-  "include": ["src", "test", "service/deploy.ts"]
+  "include": ["src", "test", "service/deploy.ts", "service/release-check.ts"]
 }

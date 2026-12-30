@@ -7,6 +7,7 @@ import { UserError, type Project } from "./project.ts";
 import { openInBrowser, startStudio, type Studio } from "./studio/server.ts";
 import { Workbench } from "./workbench.ts";
 
+declare const VERSION: string; // set by build.mjs
 const INSTRUCTIONS = `Webmaster.js adds small features ("widgets") to one existing website.
 
 Usual order: get_site, inspect_page, save_draft, preview_draft, then request_publish once the person is happy with the preview.
@@ -41,7 +42,7 @@ export function serveMcp(project: Project, mcpCommand: string): void {
   let studio: Promise<Studio> | null = null;
 
   const createServer = () => {
-    const server = new McpServer({ name: "webmasterjs", version: "0.0.0" }, { instructions: INSTRUCTIONS });
+    const server = new McpServer({ name: "webmasterjs", version: VERSION }, { instructions: INSTRUCTIONS });
 
     server.registerTool(
       "get_site",
@@ -139,7 +140,7 @@ export function serveMcp(project: Project, mcpCommand: string): void {
     server.registerTool(
       "get_request",
       {
-        description: "The state of a request_publish: waiting, live, declined, replaced or failed.",
+        description: "The state of a request_publish: waiting, live, declined, replaced or failed. If it is waiting and has a url, the person has to open that page first. The approval page links to it.",
         inputSchema: z.object({
           request: z.string(),
           wait_seconds: z.number().min(0).max(50).default(0).describe("Wait up to this long for the person's decision"),

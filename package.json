@@ -1,10 +1,25 @@
 {
   "name": "webmasterjs",
-  "version": "0.0.0",
-  "private": true,
-  "description": "Your AI is now your webmaster.",
+  "version": "0.1.0",
+  "description": "Let your AI add features to your existing website. You preview them, approve them and can undo them.",
   "license": "MIT",
   "author": "Eren Can",
+  "homepage": "https://webmasterjs.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/erencan/webmasterjs.git"
+  },
+  "bugs": "https://github.com/erencan/webmasterjs/issues",
+  "keywords": [
+    "ai",
+    "website",
+    "widgets",
+    "mcp",
+    "claude-code",
+    "codex",
+    "cursor",
+    "no-code"
+  ],
   "type": "module",
   "bin": {
     "webmasterjs": "dist/cli.js"
@@ -21,7 +36,9 @@
     "test": "npm run build && node --test --test-concurrency=1 \"test/*.test.ts\"",
     "deploy": "npm run build && node service/deploy.ts",
     "deploy:site": "wrangler deploy --config service/site.jsonc",
-    "example": "node examples/store/server.mjs"
+    "example": "node examples/store/server.mjs",
+    "prepack": "npm run build",
+    "prepublishOnly": "npm run typecheck && node service/release-check.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "^2.6.0",

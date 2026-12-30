@@ -16,6 +16,8 @@ interface Request {
   plan: Plan;
   state: RequestState;
   message?: string;
+  /** Where the person can fix what stopped it. */
+  url?: string;
 }
 
 export interface WidgetSummary {
@@ -127,7 +129,7 @@ export class Workbench {
   }
 
   async review(digest: string) {
-    const { plan, state, message } = this.find(digest);
+    const { plan, state, message, url } = this.find(digest);
     const before = plan.before
       ? await this.project.readSource(plan.widgetId, plan.before.version)
       : null;
@@ -135,6 +137,7 @@ export class Workbench {
       digest,
       state,
       message: message ?? null,
+      url: url ?? null,
       action: plan.action,
       widgetId: plan.widgetId,
       description: descriptionOf(plan.source),
@@ -151,10 +154,11 @@ export class Workbench {
   }
 
   status(digest: string) {
-    const { state, message, plan } = this.find(digest);
+    const { state, message, url, plan } = this.find(digest);
     return {
       state,
       message: message ?? null,
+      url: url ?? null,
       widgetId: plan.widgetId,
       action: plan.action,
       version: plan.after.version,
@@ -167,12 +171,15 @@ export class Workbench {
     const request = this.find(digest);
     if (request.state !== "waiting") throw new UserError(`This request is already ${request.state}`);
     request.state = "publishing";
+    request.message = request.url = undefined;
     try {
       await applyPlan(this.project, request.plan, digest);
       request.state = "live";
     } catch (error) {
-      request.state = "failed";
       request.message = (error as Error).message;
+      request.url = error instanceof UserError ? error.url : undefined;
+      // Something to do first, such as confirming an address. The same approval page stays usable.
+      request.state = request.url ? "waiting" : "failed";
       throw error;
     }
   }

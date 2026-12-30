@@ -3,58 +3,44 @@
 **Your AI is now your webmaster.** Add one script to your existing website. Ask your AI to build a
 feature, try it, and publish when you're ready.
 
-> Early development. Not on npm yet. What works today: drafting with Claude Code or by hand, previews
-> on the real site, a local approval panel, signed releases on a static folder or an S3-compatible
-> bucket, switching off and rolling back. The free CDN is written but not running yet.
+> **Not on npm yet.** The first release is being prepared, so the commands below do not work until then.
 
-## Try it on the demo shop
-
-Needs Node 22.18 or later, and Chrome, Edge or Chromium for previews.
-
-```sh
-npm install
-npm run build
-npm run example
-```
-
-The first start creates a site with its own signing key. Keep it running and open http://localhost:4173/products/vase. In a second terminal, connect Claude
-Code from this folder and start it:
-
-```sh
-claude mcp add webmasterjs -- node "$PWD/dist/cli.js" mcp --dir "$PWD/examples/store/webmaster"
-claude
-```
-
-Ask for something:
-
-> Use webmasterjs. Publish the shipping bar on product pages, but make it black and say "Free
-> shipping over $40". Show me first.
-
-Claude opens a separate browser window with the draft. Say what to change, then ask it to publish.
-Your browser opens an approval page that shows exactly what will change. After you click Publish,
-reload the shop. To go back, ask Claude or use the panel:
-
-```sh
-node dist/cli.js studio --dir examples/store/webmaster
-```
-
-Everything also works without an AI. Edit the files in `examples/store/webmaster/widgets` and run
-`node dist/cli.js --help` for the commands.
+[Website](https://webmasterjs.com) · [Terms](https://webmasterjs.com/terms) · [Privacy](https://webmasterjs.com/privacy) · [Report abuse](https://webmasterjs.com/report)
 
 ## Set up with one prompt
 
-Once the package is on npm, this is all a site owner has to do. Paste it into an AI coding tool that
-can run commands on your computer, such as Claude Code, Codex or Cursor:
+Paste this into an AI coding tool that can run commands on your computer, such as Claude Code, Codex
+or Cursor. Change the address and the last sentence:
 
 > Run `npx -y webmasterjs guide` and follow it. My site is https://example.com. Add a thin reading
 > progress bar to blog posts.
 
-The AI sets up the project, looks at the site, writes the widget and shows a preview, even before the
-script tag is on the site. It adds the tag if it has the site's code, otherwise it gives you the tag
-to paste. Publishing opens a page in your browser, and only your click there puts it live. A chat
-that cannot run commands, like claude.ai or ChatGPT in the browser, cannot do this.
+1. The AI looks at your site, writes the feature and opens a preview that only you see.
+2. It adds one script tag to your site, or gives you the tag to paste. This happens once.
+3. A page opens in your browser and shows exactly what will change. Only your click there publishes.
 
-From a clone, use `node dist/cli.js guide` instead.
+After that, new features and changes need no deploy, and you can switch them off or go back to an
+older version.
+
+You need Node 22.18 or later, and Chrome, Edge or Chromium for previews. A chat that cannot run
+commands, like claude.ai or ChatGPT in the browser, cannot do this.
+
+## Commands
+
+Everything also works by hand. Add `--dir <folder>` when the project is not in the current folder.
+
+```sh
+npx webmasterjs init --origin https://example.com   # makes the project, prints the script tag
+npx webmasterjs new hello                           # makes widgets/hello
+npx webmasterjs preview hello --path /              # shows it on your real site, only to you
+npx webmasterjs publish hello                       # asks for your approval, then it is live
+npx webmasterjs rollback hello
+npx webmasterjs studio                              # the local panel
+npx webmasterjs --help
+```
+
+To give Claude Code the tools directly, run the `claude mcp add` command that the panel shows under
+Setup.
 
 ## Writing a widget
 
@@ -78,15 +64,10 @@ export default function mount({ config, signal, waitFor }) {
 `paths` in `widget.json` decides where it runs. `*` matches anything, slashes included. In
 single-page apps the widget is removed and mounted again whenever the path changes.
 
-## Use the free CDN (not running yet)
+## The free CDN
 
-The [terms of use](https://webmasterjs.com/terms) apply. Abuse can be [reported here](https://webmasterjs.com/report).
-
-```sh
-webmasterjs init --origin https://example.com
-```
-
-Add the printed tag to your home page, then publish. There is no account: the tag proves the site is
+This is the default. Add the tag to your home page, then publish. The
+[terms of use](https://webmasterjs.com/terms) apply. There is no account: the tag proves the site is
 yours. The CDN cannot change your code, because your loader only runs releases signed by your key. It
 has limits per site, and it can stop. You can move to your own hosting at any time: your widgets and
 their history are files in your project. How it works is in [service/](service/README.md).
@@ -120,8 +101,7 @@ with `webmasterjs key new`, but then the script tag on your site has to be repla
 - `exclude` in `webmaster.json` lists pages where nothing runs. Checkout, login and admin paths are
   excluded by default. The safest choice is not to add the script tag to those pages at all.
 - Only a person can publish: with a click in the panel, or by typing `yes` in a terminal. A
-  command run without a terminal opens the panel instead. What goes
-  live is exactly what was shown, even if the draft changes meanwhile. The AI never receives the
+  command run without a terminal opens the panel instead. What goes live is exactly what was shown, even if the draft changes meanwhile. The AI never receives the
   panel's sign-in link. This stops accidents and misled AIs. It cannot stop a program that already
   controls your computer.
 - The panel only listens on your own computer. Previews run in a separate, empty browser profile and
@@ -140,10 +120,46 @@ with `webmasterjs key new`, but then the script tag on your site has to be repla
 ## Development
 
 ```sh
+npm install
 npm run typecheck
 npx playwright install chromium   # once
 npm test
 ```
+
+### Demo shop
+
+From a clone:
+
+```sh
+npm install
+npm run build
+npm run example
+```
+
+The first start creates a site with its own signing key. Keep it running and open
+http://localhost:4173/products/vase. In a second terminal, connect Claude Code from this folder and
+start it:
+
+```sh
+claude mcp add webmasterjs -- node "$PWD/dist/cli.js" mcp --dir "$PWD/examples/store/webmaster"
+claude
+```
+
+Ask for something:
+
+> Use webmasterjs. Publish the shipping bar on product pages, but make it black and say "Free
+> shipping over $40". Show me first.
+
+Claude opens a separate browser window with the draft. Say what to change, then ask it to publish.
+Your browser opens an approval page that shows exactly what will change. After you click Publish,
+reload the shop. To go back, ask Claude or use the panel:
+
+```sh
+node dist/cli.js studio --dir examples/store/webmaster
+```
+
+Everything also works without an AI. Edit the files in `examples/store/webmaster/widgets` and run
+`node dist/cli.js --help` for the commands.
 
 ## License
 

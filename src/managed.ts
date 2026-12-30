@@ -7,6 +7,13 @@ import { signedText, type Contact, type ServiceStatus } from "./upload.ts";
 export const MANAGED_API = "https://api.webmasterjs.com";
 export const MANAGED_CDN = "https://cdn.webmasterjs.com/";
 
+/** The service may only send people to the project's own pages. */
+const ownPage = (url: unknown): string | undefined =>
+  typeof url === "string" && /^https:\/\/(webmasterjs\.com|github\.com\/erencan\/webmasterjs)(\/|$)/.test(url) ? url : undefined;
+
+const refusal = (result: { error?: string; url?: unknown }, help = "") =>
+  new UserError(`${result.error ?? "Refused"}${help}`, ownPage(result.url));
+
 const sha256 = (data: Buffer | string) => createHash("sha256").update(data).digest("hex");
 
 interface Options {
@@ -47,7 +54,7 @@ export class ManagedTarget implements Target {
     }
     const data = Buffer.from(await response.arrayBuffer());
     if (response.ok) return { data, code: "" };
-    let problem = { code: "", error: `HTTP ${response.status}` };
+    let problem: { code: string; error: string; url?: unknown } = { code: "", error: `HTTP ${response.status}` };
     try {
       problem = JSON.parse(data.toString());
     } catch {}
@@ -66,7 +73,7 @@ export class ManagedTarget implements Target {
     const help = result.code === "tag_missing"
       ? `\nAdd this tag to the HTML of your home page, publish your site, then try again:\n\n  ${await tag()}\n`
       : "";
-    throw new UserError(`${"error" in result ? result.error : "Refused"}${help}`);
+    throw refusal(result, help);
   }
 
   async read(path: string) {
@@ -74,7 +81,7 @@ export class ManagedTarget implements Target {
     const result = await this.send("GET", path);
     if (result.data) return result.data;
     if (result.code === "no_file" || result.code === "unknown_site") return null;
-    throw new UserError((result as { error: string }).error);
+    throw refusal(result);
   }
 
   private async put(path: string, data: Buffer, expected = "") {
@@ -88,14 +95,14 @@ export class ManagedTarget implements Target {
 
   async write(path: string, data: Buffer) {
     const result = await this.put(path, data);
-    if (!result.data) throw new UserError((result as { error: string }).error);
+    if (!result.data) throw refusal(result);
   }
 
   async swap(path: string, expected: Buffer | null, next: Buffer) {
     const result = await this.put(path, next, expected ? sha256(expected) : "none");
     if (result.data) return true;
     if (result.code === "changed") return false;
-    throw new UserError((result as { error: string }).error);
+    throw refusal(result);
   }
 
   service = {
@@ -105,21 +112,19 @@ export class ManagedTarget implements Target {
         const status = JSON.parse(result.data.toString()) as ServiceStatus;
         // Shown as a link, so only ever to the project's own pages.
         for (const message of status.messages) {
-          if (!/^https:\/\/(webmasterjs\.com|github\.com\/erencan\/webmasterjs)(\/|$)/.test(message.url ?? "")) {
-            message.url = null;
-          }
+          message.url = ownPage(message.url) ?? null;
         }
         return status;
       }
       if (result.code === "unknown_site") return null;
-      throw new UserError((result as { error: string }).error);
+      throw refusal(result);
     },
     setContact: async (contact: Contact | null): Promise<void> => {
       const path = `sites/${this.options.siteId}/contact`;
       const result = contact
         ? await this.send("PUT", path, Buffer.from(JSON.stringify(contact)))
         : await this.send("DELETE", path);
-      if (!result.data) throw new UserError((result as { error: string }).error);
+      if (!result.data) throw refusal(result);
     },
   };
 
@@ -128,7 +133,7 @@ export class ManagedTarget implements Target {
     const body = Buffer.from(JSON.stringify({ publicKey, manifest: next?.toString() }));
     const result = await this.send("POST", `sites/${siteId}/key`, body, live ? sha256(live) : "none", old);
     if (!result.data && result.code !== "unknown_site") {
-      throw new UserError((result as { error: string }).error);
+      throw refusal(result);
     }
   }
 }

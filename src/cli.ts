@@ -22,7 +22,8 @@ import { openInBrowser, startStudio } from "./studio/server.ts";
 import { isEmail, type Contact } from "./upload.ts";
 import { Workbench, type Action } from "./workbench.ts";
 
-const HELP = `Webmaster.js
+declare const VERSION: string; // set by build.mjs
+const HELP = `Webmaster.js ${VERSION}
 
   webmasterjs guide        Everything an AI coding tool needs to do the rest
   webmasterjs init --origin <site url>            Free CDN
@@ -385,11 +386,15 @@ async function askInBrowser(project: Project, action: Action, id: string, versio
     openInBrowser(server.link(`/review/${request}`));
     console.log("Waiting for the person to approve in the page that opened in their browser.");
     const until = Date.now() + WAIT;
+    let told = "";
     while (/waiting|publishing/.test(bench.status(request).state)) {
       if (bench.status(request).state === "waiting" && Date.now() > until) {
         bench.decline(request);
         throw new UserError("Nobody approved this within 10 minutes. Nothing changed for visitors.");
       }
+      const { message, url } = bench.status(request);
+      if (url && told !== url) console.log(`Not live yet. ${message} The page to open is linked in the approval page.`);
+      told = url ?? told;
       await sleep(300);
     }
     const { state, message, release } = bench.status(request);
@@ -406,5 +411,9 @@ async function askInBrowser(project: Project, action: Action, id: string, versio
 main().catch((error) => {
   const known = error instanceof UserError || String(error?.code).startsWith("ERR_PARSE_ARGS");
   console.error(known ? error.message : error);
+  if (error instanceof UserError && error.url) {
+    console.error(`\nA person has to open this page, then run the command again:\n  ${error.url}`);
+    if (process.stdout.isTTY) openInBrowser(error.url);
+  }
   process.exitCode = 1;
 });

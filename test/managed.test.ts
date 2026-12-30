@@ -1,5 +1,7 @@
 // The free CDN's Worker, running locally in Cloudflare's own runtime.
 import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -320,5 +322,60 @@ test("the panel shows messages and takes the address", async () => {
   } finally {
     await browser.close();
     studio.close();
+  }
+});
+
+test("when the service asks for a step first, the same approval works after it", async () => {
+  // Stands in for a later version of the service that wants a confirmed address.
+  let open = false;
+  let link = "https://webmasterjs.com/confirm";
+  const worker = api;
+  const gate = createServer(async (request, response) => {
+    const chunks: Buffer[] = [];
+    for await (const chunk of request) chunks.push(chunk as Buffer);
+    if (!open && request.method === "PUT") {
+      response.writeHead(403).end(JSON.stringify({ code: "action_needed", error: "Confirm your email address first.", url: link }));
+      return;
+    }
+    const answer = await fetch(worker + request.url, {
+      method: request.method,
+      headers: Object.fromEntries(Object.entries(request.headers).filter(([name]) => name.startsWith("x-wm-"))) as Record<string, string>,
+      body: request.method === "GET" ? undefined : Buffer.concat(chunks),
+    });
+    response.writeHead(answer.status).end(Buffer.from(await answer.arrayBuffer()));
+  });
+  await new Promise<void>((done) => gate.listen(0, "127.0.0.1", done));
+  api = `http://127.0.0.1:${(gate.address() as AddressInfo).port}`;
+  const { project, install } = await newSite("shop");
+  await install();
+  const bench = new Workbench(project);
+  const studio = await startStudio(bench, { mcpCommand: "x" });
+  const browser = await chromium.launch();
+  try {
+    const request = await bench.request("publish", "bar");
+    const page = await browser.newPage();
+    await page.goto(studio.link(`/review/${request}`));
+    await page.getByRole("button", { name: "Publish v1" }).click();
+    const next = page.getByRole("link", { name: "Open the page" });
+    await next.waitFor();
+    assert.equal(await next.getAttribute("href"), link);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/step.png` });
+    assert.equal(bench.status(request).state, "waiting");
+    open = true;
+    await page.getByRole("button", { name: "Publish v1" }).click();
+    await page.getByText("This is live").waitFor();
+    assert.equal((await readLive(project)).manifest?.release, 1);
+
+    // A link to anywhere else is not passed on.
+    open = false;
+    link = "https://webmasterjs.com.evil.example/";
+    await project.writeDraft("bar", { config: { text: "two" } });
+    const other = await bench.request("publish", "bar");
+    await assert.rejects(bench.approve(other), /Confirm your email/);
+    assert.deepEqual([bench.status(other).state, bench.status(other).url], ["failed", null]);
+  } finally {
+    await browser.close();
+    studio.close();
+    gate.close();
   }
 });

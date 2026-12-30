@@ -237,10 +237,13 @@ function reviewPage(data: Review) {
   return [
     h("h1", {}, headline(data)),
     data.description ? h("p", { class: "quiet" }, data.description) : null,
+    data.state === "waiting" && data.url && h("div", { class: "message panel", role: "status" },
+      h("p", {}, `Not published yet. ${data.message} Then come back and click ${label}.`),
+      h("a", { class: "button", href: data.url, target: "_blank", rel: "noreferrer" }, "Open the page")),
     data.state === "waiting"
       ? h("div", { class: "actions" },
           button(label, async () => {
-            await api("approve", { digest });
+            await api("approve", { digest }).finally(() => render(true));
             say("It is live.");
           }, "primary large"),
           button("Decline", async () => {

@@ -15,7 +15,8 @@ npm run build
 npm run deploy -- <zone id of webmasterjs.com>
 ```
 
-Run it again after every release, before publishing to npm, so the new loader is on the CDN.
+Run it again after every release, before publishing to npm, so the new loader is on the CDN. `npm
+publish` refuses while the loader is missing there.
 The first run writes the database id into `wrangler.jsonc`. Commit that.
 
 Two optional rules in the dashboard keep costs down:
@@ -54,6 +55,23 @@ add a link to it.
 Owners can leave an address. `contacts.news_at` is empty unless they agreed to product news. Everyone
 else may only get notices about limits and security. Nothing here sends email, and addresses are not
 verified: confirm an address before sending news to it.
+
+## Ask for something before the next publish
+
+Off today. Any refused upload can carry a page that the person has to visit first, for example to
+confirm an email address:
+
+```json
+{ "code": "action_needed", "error": "Confirm your email address first.", "url": "https://webmasterjs.com/confirm" }
+```
+
+Every released version understands this. The approval page stays open, shows the text with a link, and
+publishing works from there once the service accepts the upload. Rules for using it:
+
+- Only refuse writes (`PUT`, `POST`), never reads. Live widgets are not affected either way.
+- `url` has to be on `webmasterjs.com`. An AI tool may see it, so opening it must not be enough to
+  confirm anything.
+- Update the terms, the privacy page and "No account" on the website first.
 
 ## Take a site down
 

@@ -26,6 +26,8 @@ export interface Plan {
   files: Map<string, Buffer>;
   base: Buffer | null;
   newVersion?: WidgetBuild;
+  /** An approved plan can be applied again after a refusal that the person fixed. */
+  saved?: boolean;
   source: Source | null;
   /** The site address or excluded paths also change. */
   settingsChanged: boolean;
@@ -164,8 +166,9 @@ async function compose(
 export async function applyPlan(project: Project, plan: Plan, approvedDigest: string): Promise<void> {
   if (approvedDigest !== plan.digest) throw new UserError("This change was not approved");
   const key = await signingKey(project);
-  if (plan.newVersion) {
+  if (plan.newVersion && !plan.saved) {
     await project.saveVersion(plan.widgetId, plan.after.version, plan.newVersion);
+    plan.saved = true;
   }
   for (const [path, data] of plan.files) {
     const existing = await project.target.read(path);

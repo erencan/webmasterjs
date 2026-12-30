@@ -3,3 +3,4 @@ dist/
 examples/store/cdn/
 examples/store/webmaster/versions/
 examples/store/webmaster/webmaster.json
+.wrangler/

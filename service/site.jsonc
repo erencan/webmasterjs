@@ -1,0 +1,13 @@
+// The website at webmasterjs.com: static files only, no code.
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "webmasterjs-site",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "../site" },
+  // Routes, not custom domains: they sit in front of the DNS records that already exist.
+  "routes": [
+    { "pattern": "webmasterjs.com/*", "zone_name": "webmasterjs.com" },
+    { "pattern": "www.webmasterjs.com/*", "zone_name": "webmasterjs.com" }
+  ],
+  "workers_dev": false
+}

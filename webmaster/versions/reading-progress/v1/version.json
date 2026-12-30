@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "createdAt": "2026-12-30T21:29:33.705Z",
+  "paths": [
+    "/"
+  ],
+  "config": {
+    "color": "#1f35ff",
+    "darkColor": "#5c8bff",
+    "height": 3
+  },
+  "scriptIntegrity": "sha384-yXGwiyrg0GsbJ5fNAKfZcDShP/2yZ0Stj5k8Oi8QgMdR7hyiDpfI6o37/KhQqoyV",
+  "styleIntegrity": "sha384-2R/+9xUk/qoQAub+LuTZ1HUolfamQS0eo8dNDE0n3pIxRO+Q9CCr+knRNr9d/vOw"
+}

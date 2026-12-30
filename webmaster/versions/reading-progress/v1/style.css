@@ -1,0 +1,18 @@
+.wm-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 31;
+  height: var(--wm-height);
+  margin: 0;
+  padding: 0;
+  background: var(--wm-color);
+  transform: scaleX(0);
+  transform-origin: left;
+  pointer-events: none;
+}
+.dark .wm-progress {
+  background: var(--wm-dark-color);
+}
+[dir="rtl"] .wm-progress {
+  transform-origin: right;
+}
